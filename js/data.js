@@ -1,7 +1,7 @@
 /**
- * MicoMerindades IA — Base de conocimiento oficial y micológica
+ * MicoMerindades IA — Base de conocimiento oficial, rutas ida y vuelta y micología
  * Área Regulada: Coto Micológico BU-50008 "La Engaña - Merindades Norte"
- * Municipios: Merindad de Montija (Bercedo), Espinosa de los Monteros,
+ * Municipios: Merindad de Montija (Bercedo / Alto del Cabrío), Espinosa de los Monteros,
  *             Merindad de Sotoscueva y Merindad de Valdeporres (Burgos).
  */
 
@@ -13,7 +13,7 @@ window.MICO_DATA = {
     permisosUrl: 'https://micologiamerindadesnorte.es/permisos/',
     cylUrl: 'https://www.micologiacyl.es/areas/bu-50008',
     municipalities: [
-      'Merindad de Montija (Bercedo)',
+      'Merindad de Montija (Bercedo / El Cabrío)',
       'Espinosa de los Monteros',
       'Merindad de Sotoscueva',
       'Merindad de Valdeporres'
@@ -60,7 +60,7 @@ window.MICO_DATA = {
         phone: '947 140 015',
         lat: 43.0929,
         lon: -3.4495,
-        note: 'Ideal si subes desde Bilbao/Balmaseda por el puerto de El Cabrío.'
+        note: 'Junto al acceso al Alto del Cabrío subiendo desde Bilbao/Balmaseda.'
       },
       {
         name: 'Bar-Panadería Bercedo',
@@ -293,7 +293,16 @@ window.MICO_DATA = {
     ]
   },
 
+  // Estaciones meteorológicas en tiempo real (Open-Meteo + Suelo + Orto/Ocaso)
   weatherStations: {
+    espinosa: {
+      id: 'espinosa',
+      name: 'Espinosa de los Monteros',
+      lat: 43.0771,
+      lon: -3.5494,
+      elevation: 762,
+      zoneNote: 'Acceso directo a Alto el Caballo, Cerneja, Lunada y Estacas de Trueba.'
+    },
     bercedo: {
       id: 'bercedo',
       name: 'Bercedo (Merindad de Montija)',
@@ -302,15 +311,183 @@ window.MICO_DATA = {
       elevation: 735,
       zoneNote: 'Puerta oriental hacia La Cubilla, La Naviciada y Montes de Ordunte.'
     },
-    espinosa: {
-      id: 'espinosa',
-      name: 'Espinosa de los Monteros',
-      lat: 43.0771,
-      lon: -3.5494,
-      elevation: 762,
-      zoneNote: 'Acceso directo a Alto el Caballo, Cerneja, Lunada y Estacas de Trueba.'
+    cabrio: {
+      id: 'cabrio',
+      name: 'Alto del Cabrío (Zona Perretxico)',
+      lat: 43.09111,
+      lon: -3.43556,
+      elevation: 750,
+      zoneNote: 'Praderas calizas, espinos albares y lindes de robledal entre Bercedo y Villasana.'
     }
   },
+
+  // Sector de referencia para setales de Perretxico (los marcadores exactos del usuario se importan en privado)
+  perretxicoZones: [
+    {
+      id: 'zona-cabrio',
+      name: 'Sector Perretxico · Alto del Cabrío',
+      lat: 43.09111,
+      lon: -3.43556,
+      radiusM: 1250,
+      description: 'Entorno de El Cabrío (750 m): campas húmedas, setos de espino albar y prados de montaña ideales para Calocybe gambosa en abril–junio.'
+    },
+    {
+      id: 'zona-quintana-cerneja',
+      name: 'Sector Perretxico · Quintana de los Prados – Cerneja',
+      lat: 43.0845,
+      lon: -3.5145,
+      radiusM: 1100,
+      description: 'Praderas de media montaña entre Quintana de los Prados y las subidas a Cerneja (800–960 m).'
+    }
+  ],
+
+  // Rutas micológicas IDA Y VUELTA categorizadas por tipo
+  routes: [
+    {
+      id: 'ruta-cabrio-perretxico',
+      name: 'Praderas y Espinos de El Cabrío – Bercedo',
+      types: ['perretxico', 'familiar'],
+      typeLabel: 'Perretxico · Familiar',
+      format: 'Ida y vuelta (circular suave)',
+      difficulty: 'Fácil',
+      distanceKm: 5.4,
+      elevationGainM: 165,
+      durationMin: 110,
+      season: 'Abril – Junio (Primavera)',
+      habitat: 'Pradera y lindes de espino',
+      targetSpecies: ['Calocybe gambosa (Perretxico)', 'Marasmius oreades (Senderuela)'],
+      startName: 'Alto del Cabrío / Bercedo (750 m)',
+      trailhead: { lat: 43.09111, lon: -3.43556 },
+      description: 'Recorrido de ida y vuelta por las campas calizas, linderos de espino albar y robledales abiertos del entorno de El Cabrío y Bercedo. Ideal para enlazar con tus propios marcadores privados de perretxico importados de Google Maps.',
+      waypoints: [
+        { name: 'Salida · Alto del Cabrío', lat: 43.09111, lon: -3.43556 },
+        { name: 'Campas altas de Bercedo', lat: 43.0962, lon: -3.4438 },
+        { name: 'Linde de espinos (retorno)', lat: 43.1008, lon: -3.4495 },
+        { name: 'Vaguada prados orientales', lat: 43.0972, lon: -3.4328 },
+        { name: 'Regreso · Alto del Cabrío', lat: 43.09111, lon: -3.43556 }
+      ]
+    },
+    {
+      id: 'ruta-alto-caballo-boletus',
+      name: 'Hayedo de Alto el Caballo – Espinosa',
+      types: ['boletus', 'montana'],
+      typeLabel: 'Boletus · Montaña',
+      format: 'Ida y vuelta',
+      difficulty: 'Media',
+      distanceKm: 7.8,
+      elevationGainM: 310,
+      durationMin: 165,
+      season: 'Septiembre – Noviembre',
+      habitat: 'Hayedo atlántico húmedo',
+      targetSpecies: ['Boletus edulis', 'Cantharellus cibarius', 'Craterellus cornucopioides'],
+      startName: 'Aparcamiento Alto el Caballo (1.080 m)',
+      trailhead: { lat: 43.12701, lon: -3.53611 },
+      description: 'Clásica ruta micológica de ida y vuelta por el corazón de los hayedos de Espinosa de los Monteros. Recorre laderas umbrías y vaguadas musgosas con retorno exacto al aparcamiento oficial BU-50008.',
+      waypoints: [
+        { name: 'P. Oficial Alto el Caballo', lat: 43.12701, lon: -3.53611 },
+        { name: 'Umbría del hayedo norte', lat: 43.1332, lon: -3.5418 },
+        { name: 'Collado y musgueras (punto de giro)', lat: 43.1394, lon: -3.5315 },
+        { name: 'Senda de regreso por loma', lat: 43.1325, lon: -3.5295 },
+        { name: 'Regreso · Alto el Caballo', lat: 43.12701, lon: -3.53611 }
+      ]
+    },
+    {
+      id: 'ruta-cubilla-hayedo',
+      name: 'Hayedo y Robledal de La Cubilla – Bercedo',
+      types: ['boletus', 'familiar'],
+      typeLabel: 'Boletus · Familiar',
+      format: 'Ida y vuelta (circular)',
+      difficulty: 'Fácil / Media',
+      distanceKm: 6.2,
+      elevationGainM: 210,
+      durationMin: 130,
+      season: 'Agosto – Noviembre',
+      habitat: 'Hayedo y robledal mixto',
+      targetSpecies: ['Boletus edulis', 'Boletus aereus', 'Hydnum repandum', 'Cantharellus cibarius'],
+      startName: 'Aparcamiento La Cubilla (865 m)',
+      trailhead: { lat: 43.10587, lon: -3.46428 },
+      description: 'Ruta cómoda de ida y vuelta desde el aparcamiento de La Cubilla (Merindad de Montija), combinando robledales templados al inicio y hayedos frescos en la cota alta.',
+      waypoints: [
+        { name: 'P. Oficial La Cubilla', lat: 43.10587, lon: -3.46428 },
+        { name: 'Robledal de media ladera', lat: 43.1112, lon: -3.4695 },
+        { name: 'Hayedo superior (punto de giro)', lat: 43.1168, lon: -3.4612 },
+        { name: 'Pista forestal de retorno', lat: 43.1105, lon: -3.4578 },
+        { name: 'Regreso · La Cubilla', lat: 43.10587, lon: -3.46428 }
+      ]
+    },
+    {
+      id: 'ruta-dosante-niscalo',
+      name: 'Pinar de Dosante – Valdeporres',
+      types: ['niscalo', 'familiar'],
+      typeLabel: 'Níscalo · Familiar',
+      format: 'Ida y vuelta',
+      difficulty: 'Fácil',
+      distanceKm: 5.8,
+      elevationGainM: 140,
+      durationMin: 115,
+      season: 'Octubre – Diciembre',
+      habitat: 'Pinar silvestre',
+      targetSpecies: ['Lactarius deliciosus (Níscalo)', 'Boletus pinophilus'],
+      startName: 'Aparcamiento Pinar Dosante (860 m)',
+      trailhead: { lat: 43.02705, lon: -3.75573 },
+      description: 'Senda muy agradecida y sin grandes pendientes por el Pinar de Dosante. Perfecta en otoño tardío tras las primeras noches frescas, con ida por loma soleada y vuelta por pista baja.',
+      waypoints: [
+        { name: 'P. Oficial Pinar Dosante', lat: 43.02705, lon: -3.75573 },
+        { name: 'Claros de pino silvestre', lat: 43.0324, lon: -3.7632 },
+        { name: 'Cortafuegos norte (punto de giro)', lat: 43.0372, lon: -3.7564 },
+        { name: 'Regreso por vaguada del pinar', lat: 43.0315, lon: -3.7505 },
+        { name: 'Regreso · Pinar Dosante', lat: 43.02705, lon: -3.75573 }
+      ]
+    },
+    {
+      id: 'ruta-cerneja-mixta',
+      name: 'Cerneja y Campas de Quintana',
+      types: ['perretxico', 'boletus'],
+      typeLabel: 'Perretxico · Boletus',
+      format: 'Ida y vuelta',
+      difficulty: 'Media',
+      distanceKm: 6.9,
+      elevationGainM: 230,
+      durationMin: 140,
+      season: 'Primavera y Otoño',
+      habitat: 'Pradera alta y hayedo',
+      targetSpecies: ['Calocybe gambosa', 'Boletus edulis', 'Macrolepiota procera'],
+      startName: 'Segundo Paso Canadiense Cerneja (955 m)',
+      trailhead: { lat: 43.09911, lon: -3.51862 },
+      description: 'Ruta versátil de doble temporada entre el paso canadiense de Cerneja y las praderas colindantes hacia Quintana de los Prados: perretxico y senderuela en primavera, boletus y parasol en otoño.',
+      waypoints: [
+        { name: 'P. Oficial Cerneja', lat: 43.09911, lon: -3.51862 },
+        { name: 'Campas ganaderas altas', lat: 43.0928, lon: -3.5152 },
+        { name: 'Linde bosque Quintana (punto de giro)', lat: 43.0858, lon: -3.5128 },
+        { name: 'Retorno por borde del hayedo', lat: 43.0942, lon: -3.5245 },
+        { name: 'Regreso · Cerneja', lat: 43.09911, lon: -3.51862 }
+      ]
+    },
+    {
+      id: 'ruta-naviciada-montana',
+      name: 'Pinares y Hayedos de La Naviciada – Ordunte',
+      types: ['niscalo', 'boletus', 'montana'],
+      typeLabel: 'Níscalo · Montaña',
+      format: 'Ida y vuelta',
+      difficulty: 'Exigente',
+      distanceKm: 8.6,
+      elevationGainM: 360,
+      durationMin: 185,
+      season: 'Septiembre – Noviembre',
+      habitat: 'Pinar de repoblación y hayedo',
+      targetSpecies: ['Lactarius deliciosus', 'Boletus edulis', 'Hydnum repandum'],
+      startName: 'Aparcamiento La Naviciada (920 m)',
+      trailhead: { lat: 43.11614, lon: -3.43221 },
+      description: 'Travesía de montaña de ida y vuelta sobre Bercedo hacia las estribaciones de Ordunte. Combina repoblaciones de pino para níscalo con hayedos húmedos en altura para boletus y lengua de vaca.',
+      waypoints: [
+        { name: 'P. Oficial La Naviciada', lat: 43.11614, lon: -3.43221 },
+        { name: 'Pinar de repoblación', lat: 43.1225, lon: -3.4285 },
+        { name: 'Cota alta Ordunte (punto de giro)', lat: 43.1292, lon: -3.4376 },
+        { name: 'Bajada por hayedo oriental', lat: 43.1218, lon: -3.4412 },
+        { name: 'Regreso · La Naviciada', lat: 43.11614, lon: -3.43221 }
+      ]
+    }
+  ],
 
   // Especies emblemáticas del Coto BU-50008 (comestibles + tóxicas/mortales de confusión obligatoria)
   species: [
@@ -326,13 +503,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Robledal', 'Pinar'],
       months: [8, 9, 10, 11],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'poros',
-        capColors: ['marron', 'ocre'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'poros', capColors: ['marron', 'ocre'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'La joya otoñal de los hayedos de Espinosa, Alto el Caballo y La Cubilla. Sombrero pardo avellana con borde fino blanquecino y pie grueso con retícula blanca en la parte superior.',
       merindadesNote: 'Tras lluvias abundantes de septiembre u octubre seguidas de 10-14 días templados (12-18 °C), brota con fuerza en hayedos húmedos de 850 a 1.150 m.',
       identification: [
@@ -358,13 +529,7 @@ window.MICO_DATA = {
       habitats: ['Pinar'],
       months: [9, 10, 11, 12],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['naranja'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'latex-naranja'
-      },
+      traits: { hymenium: 'laminas', capColors: ['naranja'], ring: 'no', volva: 'no', bruising: 'latex-naranja' },
       summary: 'Inconfundible por su sombrero naranja zanahoria con círculos concéntricos y látex color zanahoria vivo al corte. Rey de los pinares de Dosante, La Naviciada y Valdeporres.',
       merindadesNote: 'Abunda en pinares silvestres y de repoblación de 800 a 1.100 m, aguantando incluso las primeras noches frías de noviembre.',
       identification: [
@@ -390,13 +555,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Robledal'],
       months: [6, 7, 8, 9, 10, 11],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'pliegues',
-        capColors: ['amarillo', 'naranja'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'pliegues', capColors: ['amarillo', 'naranja'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Seta robusta de color amarillo yema de huevo con pliegues bifurcados (no láminas verdaderas) y aroma afrutado a albaricoque. Muy abundante en robledales y hayedos de Merindades.',
       merindadesNote: 'Suele adelantarse al boletus tras tormentas estivales en julio-agosto y continúa hasta noviembre en suelos ácidos de Montija y Sotoscueva.',
       identification: [
@@ -422,14 +581,8 @@ window.MICO_DATA = {
       habitats: ['Pradera', 'Robledal'],
       months: [4, 5, 6],
       minSizeCm: 3,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['blanco', 'ocre'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
-      summary: 'El tesoro primaveral más codiciado de Bercedo, Cerneja y Espinosa. Crece en corros de brujas en praderas de montaña y bordes de espino albar con intenso olor a harina fresca.',
+      traits: { hymenium: 'laminas', capColors: ['blanco', 'ocre'], ring: 'no', volva: 'no', bruising: 'no' },
+      summary: 'El tesoro primaveral más codiciado de El Cabrío, Bercedo, Cerneja y Espinosa. Crece en corros de brujas en praderas de montaña y bordes de espino albar con intenso olor a harina fresca.',
       merindadesNote: '⚠️ Cupo específico en BU-50008: máximo 2 kg/día en permiso recreativo (tamaño mínimo legal 3 cm; se recomienda respetar 4 cm).',
       identification: [
         'Sombrero carnoso blanco marfil a crema, con margen fuertemente enrollado hacia dentro en ejemplares jóvenes.',
@@ -454,13 +607,7 @@ window.MICO_DATA = {
       habitats: ['Robledal'],
       months: [8, 9, 10],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['naranja', 'rojo'],
-        ring: 'si',
-        volva: 'si',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['naranja', 'rojo'], ring: 'si', volva: 'si', bruising: 'no' },
       summary: 'Considerada la reina gastronómica de los bosques caducifolios cálidos. Sombrero naranja vivo liso con margen estriado, láminas, anillo y pie SIEMPRE amarillos, y volva blanca gruesa.',
       merindadesNote: 'En Merindades aparece en robledales soleados y laderas orientadas al sur tras calores estivales y tormentas. Respeta siempre los ejemplares en huevo cerrado para evitar confusiones fatales.',
       identification: [
@@ -486,13 +633,7 @@ window.MICO_DATA = {
       habitats: ['Robledal', 'Hayedo'],
       months: [8, 9, 10, 11],
       minSizeCm: 0,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['verde', 'amarillo', 'blanco'],
-        ring: 'si',
-        volva: 'si',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['verde', 'amarillo', 'blanco'], ring: 'si', volva: 'si', bruising: 'no' },
       summary: 'Responsable de más del 90 % de las muertes por intoxicación micológica en Europa. Muy presente en robledales y hayedos de Burgos. Un solo ejemplar es letal incluso cocinado.',
       merindadesNote: '⚠️ EXTREMA PRECAUCIÓN: Las amatoxinas resisten la cocción y los síntomas aparecen tarde (6-24 horas), cuando ya hay daño hepático grave.',
       identification: [
@@ -518,13 +659,7 @@ window.MICO_DATA = {
       habitats: ['Robledal'],
       months: [8, 9, 10],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'poros',
-        capColors: ['marron', 'negro'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'poros', capColors: ['marron', 'negro'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'El boleto más aromático y prieto, de sombrero pardo oscuro casi negro aterciopelado. Prefiere robledales cálidos y laderas abrigadas del sur del coto.',
       merindadesNote: 'Sale en robledales de Merindad de Montija y Sotoscueva entre finales de verano y primeros de octubre.',
       identification: [
@@ -550,13 +685,7 @@ window.MICO_DATA = {
       habitats: ['Pinar', 'Hayedo'],
       months: [5, 6, 9, 10, 11],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'poros',
-        capColors: ['rojo', 'marron'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'poros', capColors: ['rojo', 'marron'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Boleto muy macizo de sombrero caoba rojizo o granate. Característico de pinares silvestres (Dosante, La Naviciada) y ocasionalmente hayedos ácidos, con doble floración primavera-otoño.',
       merindadesNote: 'Puede aparecer sorprendentemente temprano en junio tras primaveras lluviosas en los pinares de montaña.',
       identification: [
@@ -564,9 +693,7 @@ window.MICO_DATA = {
         'Poros blancos que pasan a verde oliva; carne blanca con línea rojiza justo bajo la cutícula.',
         'Pie muy obeso, ocre rojizo con retículo patente.'
       ],
-      confusions: [
-        'Tylopilus felleus (amargo, poros rosados).'
-      ],
+      confusions: ['Tylopilus felleus (amargo, poros rosados).'],
       culinary: 'Excelente a la plancha, en croquetas o confitado en aceite suave.'
     },
     {
@@ -581,13 +708,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Robledal', 'Pinar'],
       months: [9, 10, 11, 12],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'aguijones',
-        capColors: ['ocre', 'blanco', 'naranja'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'aguijones', capColors: ['ocre', 'blanco', 'naranja'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Muy segura para principiantes: debajo del sombrero no tiene láminas ni poros, sino finos aguijones quebradizos de color crema. Muy abundante en los hayedos de Espinosa y Montija hasta diciembre.',
       merindadesNote: 'Aguanta el frío de finales de otoño e inicios de invierno mejor que casi cualquier otra especie comestible del coto.',
       identification: [
@@ -595,9 +716,7 @@ window.MICO_DATA = {
         'Sombrero carnoso, irregular y ondulado, de color crema pálido a ocre anaranjado.',
         'Carne blanca, compacta y quebradiza, ligeramente picante en ejemplares viejos.'
       ],
-      confusions: [
-        'Sin confusiones tóxicas graves en España gracias a sus aguijones característicos. Con Hydnum rufescens (también comestible, más pequeño y rojizo).'
-      ],
+      confusions: ['Sin confusiones tóxicas graves en España gracias a sus aguijones característicos. Con Hydnum rufescens (también comestible, más pequeño y rojizo).'],
       culinary: 'Retira los aguijones en ejemplares maduros para evitar amargor. Escaldar brevemente y guisar en salsa o con patatas.'
     },
     {
@@ -612,13 +731,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Robledal'],
       months: [9, 10, 11],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'pliegues',
-        capColors: ['negro', 'gris'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'pliegues', capColors: ['negro', 'gris'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'A pesar de su aspecto fúnebre en forma de embudo gris negruzco hueco, es la "trufa de los pobres": aroma intensísimo en los hayedos húmedos y umbrías musgosas de Las Merindades.',
       merindadesNote: 'Cuando encuentras una, detente y mira despacio: suelen camuflarse decenas entre la hojarasca húmeda de haya en Alto el Caballo y Sotoscueva.',
       identification: [
@@ -626,9 +739,7 @@ window.MICO_DATA = {
         'Cara interior gris oscuro a negro; cara exterior gris ceniza casi lisa o con leves arrugas.',
         'Carne muy fina, elástica y con fragancia espectacular a ciruela seca y trufa.'
       ],
-      confusions: [
-        'Prácticamente inconfundible. Similar a Craterellus cinereus (también buen comestible, con pliegues más marcados).'
-      ],
+      confusions: ['Prácticamente inconfundible. Similar a Craterellus cinereus (también buen comestible, con pliegues más marcados).'],
       culinary: 'Limpia el interior abriéndola longitudinalmente. Maravillosa seca y molida como condimento aromático, en risottos o salsas.'
     },
     {
@@ -643,13 +754,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Robledal'],
       months: [6, 7, 8, 9, 10],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['gris', 'verde', 'violeta'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['gris', 'verde', 'violeta'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Una de las mejores rúsulas y gran clásica del norte. Sombrero variable en tonos violáceos, verdosos y pizarra; sus láminas blancas son grasientas/flexibles y no se rompen al pasar el dedo.',
       merindadesNote: 'Frecuente desde verano en robledales y hayedos de Espinosa y Bercedo. Comprueba SIEMPRE la ausencia total de anillo y volva.',
       identification: [
@@ -675,13 +780,7 @@ window.MICO_DATA = {
       habitats: ['Pradera', 'Robledal', 'Pinar'],
       months: [8, 9, 10, 11],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['marron', 'ocre', 'blanco'],
-        ring: 'si',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['marron', 'ocre', 'blanco'], ring: 'si', volva: 'no', bruising: 'no' },
       summary: 'Seta de gran porte (15-30 cm) en claros, praderas y lindes de bosque. Sombrero escamoso con mamelón central pardo, pie alto atigrado/zebrado y anillo doble móvil que se desliza.',
       merindadesNote: '⚠️ Regla vital: recolecta ÚNICAMENTE ejemplares grandes (>10-12 cm) con pie claramente atigrado y anillo deslizante para evitar lepiotas pequeñas mortales.',
       identification: [
@@ -707,15 +806,9 @@ window.MICO_DATA = {
       habitats: ['Pradera'],
       months: [4, 5, 6, 9, 10, 11],
       minSizeCm: 2,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['ocre', 'marron'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['ocre', 'marron'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Pequeña seta aromática de praderas y pastizales de montaña que crece formando hileras o "corros de brujas". Pie muy elástico (puedes retorcerlo sin que se rompa) y láminas muy separadas.',
-      merindadesNote: 'Muy común en las campas de Bercedo, Cerneja y Espinosa tras lluvias de primavera y otoño. Tamaño mínimo legal CyL: 2 cm.',
+      merindadesNote: 'Muy común en las campas de El Cabrío, Bercedo, Cerneja y Espinosa tras lluvias de primavera y otoño. Tamaño mínimo legal CyL: 2 cm.',
       identification: [
         'Sombrero acampanado o extendido con mamelón central, color ocre leonado que palidece al secarse.',
         'Láminas muy ESPACIADAS, gruesas y de color crema.',
@@ -739,13 +832,7 @@ window.MICO_DATA = {
       habitats: ['Robledal', 'Pradera'],
       months: [3, 4, 5],
       minSizeCm: 4,
-      traits: {
-        hymenium: 'alveolos',
-        capColors: ['ocre', 'marron'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'alveolos', capColors: ['ocre', 'marron'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Exclusiva de primavera en riberas de ríos, fresnedas y claros húmedos de Las Merindades. Sombrero esponjoso con celdillas (alvéolos) tipo panal y completamente hueca por dentro.',
       merindadesNote: '⚠️ TÓXICA EN CRUDO: Contiene hemolisinas termolábiles. Desecar previamente o cocinar a fondo (mínimo 20-30 min) y desechar el agua de rehidratación.',
       identification: [
@@ -753,9 +840,7 @@ window.MICO_DATA = {
         'Completamente HUECA en su interior al cortarla longitudinalmente (desde la punta hasta la base del pie).',
         'Tamaño mínimo legal CyL: 4 cm de altura total.'
       ],
-      confusions: [
-        'Gyromitra esculenta (MORTAL; sombrero cerebriforme con pliegues marrones rojizos, NO alvéolos en panal, interior macizo/laberíntico).'
-      ],
+      confusions: ['Gyromitra esculenta (MORTAL; sombrero cerebriforme con pliegues marrones rojizos, NO alvéolos en panal, interior macizo/laberíntico).'],
       culinary: 'Siempre bien cocinada tras secado o escaldado prolongado. Espectacular rellena o con salsa de nata y vino dulce.'
     },
     {
@@ -770,13 +855,7 @@ window.MICO_DATA = {
       habitats: ['Hayedo', 'Pinar', 'Robledal'],
       months: [8, 9, 10, 11],
       minSizeCm: 0,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['rojo', 'naranja'],
-        ring: 'si',
-        volva: 'si',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['rojo', 'naranja'], ring: 'si', volva: 'si', bruising: 'no' },
       summary: 'La seta más famosa de los cuentos y excelente indicadora ecológica: suele compartir micorriza y época con el Boletus edulis en los hayedos de Espinosa y Bercedo.',
       merindadesNote: 'Respétala siempre en el monte (prohibido destruir setas según Decreto 31/2017): además de ser tóxica, su presencia avisa de que el suelo está listo para los boletus.',
       identification: [
@@ -784,9 +863,7 @@ window.MICO_DATA = {
         'Láminas, anillo y pie SIEMPRE BLANCOS (diferencia clave frente a Amanita caesarea, que los tiene amarillos).',
         'Base del pie bulbosa con volva disociada en anillos concéntricos verrugosos.'
       ],
-      confusions: [
-        'Amanita caesarea (cuando la lluvia lava las verrugas blancas y el sombrero destiñe a naranja; mira SIEMPRE láminas y pie).'
-      ],
+      confusions: ['Amanita caesarea (cuando la lluvia lava las verrugas blancas y el sombrero destiñe a naranja; mira SIEMPRE láminas y pie).'],
       culinary: 'NO COMESTIBLE. Contiene ácido iboténico y muscimol (síndrome micoatropínico / neurotóxico).'
     },
     {
@@ -801,13 +878,7 @@ window.MICO_DATA = {
       habitats: ['Robledal', 'Hayedo'],
       months: [7, 8, 9, 10],
       minSizeCm: 0,
-      traits: {
-        hymenium: 'poros',
-        capColors: ['blanco', 'gris'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'azulea'
-      },
+      traits: { hymenium: 'poros', capColors: ['blanco', 'gris'], ring: 'no', volva: 'no', bruising: 'azulea' },
       summary: 'El boleto tóxico más importante de suelos calizos en hayedos y robledales. Grande y llamativo: sombrero blanco grisáceo, poros rojo sangre y pie grueso rojizo con retículo rojo.',
       merindadesNote: 'Fácil de evitar si aplicas la regla de campo: en boletos, descarta los que tengan poros rojos y sombrero pálido blanquecino con carne que azulea.',
       identification: [
@@ -815,9 +886,7 @@ window.MICO_DATA = {
         'Poros de color ROJO SANGRE vivo (amarillentos solo en primordios muy diminutos).',
         'Pie muy obeso amarillo en el ápice y rojo carmín en el centro con red roja. Carne que azulea ligeramente y huele mal al madurar.'
       ],
-      confusions: [
-        'Boletus edulis / B. aereus (sombrero pardo, poros blanco-amarillentos nunca rojos, carne inmutable).'
-      ],
+      confusions: ['Boletus edulis / B. aereus (sombrero pardo, poros blanco-amarillentos nunca rojos, carne inmutable).'],
       culinary: 'TÓXICA. Provoca vómitos y diarreas severas (muy grave en crudo).'
     },
     {
@@ -832,13 +901,7 @@ window.MICO_DATA = {
       habitats: ['Robledal', 'Hayedo'],
       months: [8, 9, 10, 11],
       minSizeCm: 0,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['blanco', 'gris', 'ocre'],
-        ring: 'no',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['blanco', 'gris', 'ocre'], ring: 'no', volva: 'no', bruising: 'no' },
       summary: 'Responsable de numerosas intoxicaciones graves en el norte de España por su parecido superficial con el perretxico y la pardilla (Clitocybe nebularis). Olor harinoso engañoso.',
       merindadesNote: '⚠️ Crece en robledales y hayedos calizos de verano a otoño. Fíjate siempre en el tono amarillento-rosado de sus láminas escotadas.',
       identification: [
@@ -864,13 +927,7 @@ window.MICO_DATA = {
       habitats: ['Pinar', 'Hayedo'],
       months: [9, 10, 11, 12],
       minSizeCm: 0,
-      traits: {
-        hymenium: 'laminas',
-        capColors: ['marron', 'ocre'],
-        ring: 'si',
-        volva: 'no',
-        bruising: 'no'
-      },
+      traits: { hymenium: 'laminas', capColors: ['marron', 'ocre'], ring: 'si', volva: 'no', bruising: 'no' },
       summary: 'Pequeña seta lignícola de color miel-acanelado que crece sobre tocones y madera muerta de coníferas y hayas. Contiene las mismas toxinas letales (amanitinas) que Amanita phalloides.',
       merindadesNote: '⚠️ Nunca recojas setas marrones pequeñas sobre madera muerta si no tienes formación micológica avanzada.',
       identification: [

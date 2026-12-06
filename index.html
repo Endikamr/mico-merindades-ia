@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>MicoMerindades IA — Guía Micológica Coto BU-50008 (Bercedo · Espinosa)</title>
-  <meta name="description" content="PWA micológica con IA, índice de fructificación por pluviometría real, mapa topográfico de aparcamientos oficiales, setales GPS privados y normativa del Coto BU-50008 en Bercedo y Espinosa de los Monteros (Burgos).">
+  <title>MicoMerindades IA — Rutas Ida y Vuelta, Gemini 4 Vision y Tiempo Real (BU-50008)</title>
+  <meta name="description" content="PWA micológica con Gemini 4 Hydrogen Vision, rutas de setas ida y vuelta desde cualquier dirección o GPS, integración Google Maps/MCP, setales de perretxico en El Cabrío y tiempo en tiempo real en Bercedo y Espinosa (Coto BU-50008).">
   <meta name="theme-color" content="#193829">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,14 +14,11 @@
   <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
   <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
 
-  <!-- Tipografía Editorial Botánica -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Leaflet para mapa topográfico interactivo -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
@@ -33,15 +30,15 @@
         <img src="./assets/icons/icon-192.png" alt="Emblema MicoMerindades IA" class="brand-logo">
         <div>
           <span class="brand-title">MicoMerindades IA</span>
-          <span class="brand-sub">COTO BU-50008 · BERCEDO / ESPINOSA</span>
+          <span class="brand-sub">COTO BU-50008 · BERCEDO · EL CABRÍO · ESPINOSA</span>
         </div>
       </a>
 
       <nav class="desktop-nav" aria-label="Navegación principal">
-        <button class="nav-tab active" data-nav="inicio">Inicio</button>
-        <button class="nav-tab" data-nav="escaner">Escáner IA</button>
+        <button class="nav-tab active" data-nav="inicio">Inicio y Tiempo</button>
+        <button class="nav-tab" data-nav="mapa">Rutas y Mapa</button>
+        <button class="nav-tab" data-nav="escaner">Escáner Gemini 4</button>
         <button class="nav-tab" data-nav="especies">Especies</button>
-        <button class="nav-tab" data-nav="mapa">Mapa y Setales</button>
         <button class="nav-tab" data-nav="coto">Coto BU-50008</button>
       </nav>
 
@@ -54,23 +51,29 @@
 
   <main class="app-shell">
 
-    <!-- ==================== VISTA 1: INICIO Y PLUVIOMETRÍA ==================== -->
-    <section id="view-inicio" class="view active" aria-label="Inicio e índice micológico">
+    <!-- ==================== VISTA 1: INICIO Y TIEMPO EN TIEMPO REAL ==================== -->
+    <section id="view-inicio" class="view active" aria-label="Inicio y meteorología en tiempo real">
       <div class="hero-card">
         <img src="./assets/img/hero-merindades.webp" alt="Hayedo de Las Merindades con Boletus edulis en musgo" class="hero-bg">
         <div class="hero-scrim"></div>
         <div class="hero-content">
           <div>
             <span class="hero-kicker">Coto Micológico BU-50008 · La Engaña – Merindades Norte</span>
-            <h1>Guía de campo inteligente para Bercedo y Espinosa</h1>
-            <p class="hero-lead">Pluviometría de 14 días, identificador IA dual (funciona offline en el hayedo), aparcamientos oficiales y registro privado de tus setales GPS.</p>
+            <h1>Guía micológica inteligente para Bercedo, El Cabrío y Espinosa</h1>
+            <p class="hero-lead">Tiempo en tiempo real con temperatura y humedad del suelo, rutas ida y vuelta integradas con Google Maps/MCP y visión experta con Gemini 4 Hydrogen.</p>
             <div class="hero-cta-row">
-              <button class="btn btn-amber" data-nav="escaner">📸 Abrir Escáner IA</button>
-              <button class="btn btn-ghost-light" data-nav="mapa">🗺️ Mapa y Setales GPS</button>
+              <button class="btn btn-amber" data-nav="mapa">🥾 Rutas Ida y Vuelta</button>
+              <button class="btn btn-ghost-light" data-nav="escaner">✨ Escáner Gemini 4</button>
               <button class="btn btn-ghost-light" data-nav="coto">🎫 Permiso BU-50008</button>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Horario Legal de Recolección (Orto -> Ocaso en tiempo real) -->
+      <div id="daylightBanner" class="daylight-banner legal">
+        <span id="daylightBannerText">☀️ Consultando horario legal de luz solar en BU-50008…</span>
+        <button type="button" id="refreshWeatherBtn" class="btn btn-outline btn-sm">🔄 Actualizar tiempo</button>
       </div>
 
       <!-- Control rápido de cesta legal del día -->
@@ -85,20 +88,21 @@
           </div>
           <p id="basketQuotaNote" class="small muted mt-sm" style="margin-top:0.35rem">Cupo recreativo BU-50008: máx. 4 kg/día general · 2 kg/día perretxico.</p>
         </div>
-        <button class="btn btn-primary btn-sm" data-nav="mapa">+ Anotar recolección</button>
+        <button class="btn btn-primary btn-sm" data-nav="mapa">+ Registrar setal</button>
       </div>
 
-      <!-- Índice Micológico + Estaciones Bercedo / Espinosa -->
+      <!-- Índice Micológico + Tiempo Real (3 estaciones: Espinosa, Bercedo, El Cabrío) -->
       <div class="grid-2">
         <article class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Índice de Fructificación</h2>
+              <h2 class="panel-title">Tiempo Real e Índice Micológico</h2>
               <p id="stationNameDisplay" class="panel-subtitle">Espinosa de los Monteros (762 m)</p>
             </div>
             <div class="segmented" role="group" aria-label="Seleccionar estación meteorológica">
               <button type="button" data-station="espinosa" class="active">Espinosa</button>
               <button type="button" data-station="bercedo">Bercedo</button>
+              <button type="button" data-station="cabrio">El Cabrío</button>
             </div>
           </div>
 
@@ -108,7 +112,7 @@
               <span class="score-unit">ÍNDICE</span>
             </div>
             <div>
-              <h3 id="fruitingVerdict" style="font-size:1.15rem">Calculando condiciones…</h3>
+              <h3 id="fruitingVerdict" style="font-size:1.15rem">Consultando sensores…</h3>
               <p id="fruitingAdvice" class="small muted mt-sm" style="margin-top:0.3rem"></p>
               <p id="stationZoneNote" class="small mt-sm" style="margin-top:0.4rem;color:var(--forest-mid);font-weight:500"></p>
             </div>
@@ -116,16 +120,32 @@
 
           <div class="metric-strip">
             <div class="metric-tile">
+              <span class="metric-label">Aire ahora</span>
+              <span id="metricTempNow" class="metric-val">-- °C</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Suelo (6 cm)</span>
+              <span id="metricSoilTemp" class="metric-val">-- °C</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Humedad suelo</span>
+              <span id="metricSoilMoist" class="metric-val">--%</span>
+            </div>
+            <div class="metric-tile">
               <span class="metric-label">Lluvia 14 días</span>
               <span id="metricRain14" class="metric-val">-- mm</span>
             </div>
             <div class="metric-tile">
-              <span class="metric-label">Temp. actual</span>
-              <span id="metricTempNow" class="metric-val">-- °C</span>
+              <span class="metric-label">Humedad aire</span>
+              <span id="metricHumidity" class="metric-val">--%</span>
             </div>
             <div class="metric-tile">
-              <span class="metric-label">Humedad</span>
-              <span id="metricHumidity" class="metric-val">--%</span>
+              <span class="metric-label">Viento / Rachas</span>
+              <span id="metricWind" class="metric-val">-- km/h</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Presión / Rocío</span>
+              <span id="metricPressure" class="metric-val">-- hPa</span>
             </div>
             <div class="metric-tile">
               <span class="metric-label">Heladas (14d)</span>
@@ -139,10 +159,13 @@
         <article class="panel">
           <div class="panel-header">
             <div>
-              <h2 class="panel-title">Pluviometría 14 días y Hábitats</h2>
-              <p class="panel-subtitle">La lluvia acumulada de los últimos 10-14 días dispara el micelio</p>
+              <h2 class="panel-title">Hora a Hora (12h) y Lluvia 14 Días</h2>
+              <p class="panel-subtitle">Evolución en directo + humedad acumulada por bosque</p>
             </div>
+            <button type="button" class="btn btn-outline btn-sm" id="openRadarShortcutBtn">🌧️ Ver Radar en Mapa</button>
           </div>
+
+          <div id="hourlyStrip" class="hourly-scroll" aria-label="Previsión hora a hora próximas 12 horas"></div>
 
           <div id="rainChart14d" class="rain-chart" aria-label="Gráfico de precipitación diaria últimos 14 días"></div>
 
@@ -160,12 +183,12 @@
       <div id="seasonalPicksGrid" class="grid-3"></div>
     </section>
 
-    <!-- ==================== VISTA 2: ESCÁNER IA DUAL ==================== -->
-    <section id="view-escaner" class="view" aria-label="Escáner IA de setas">
+    <!-- ==================== VISTA 2: ESCÁNER GEMINI 4 VISION & OFFLINE ==================== -->
+    <section id="view-escaner" class="view" aria-label="Escáner IA Gemini 4 de setas">
       <div class="section-heading" style="margin-top:0">
         <div>
-          <h2>Escáner IA y Clave de Campo</h2>
-          <p class="panel-subtitle">Identificación orientativa en doble modo: Gemini Vision online o clave botánica 100% offline sin cobertura.</p>
+          <h2>Escáner IA con Gemini 4 Vision + Clave Offline</h2>
+          <p class="panel-subtitle">Sube hasta 3 fotos (sombrero, láminas/poros y base del pie) para un análisis morfológico avanzado con Gemini 4 Hydrogen, Neon o Carbon.</p>
         </div>
       </div>
 
@@ -177,38 +200,58 @@
       </div>
 
       <div class="grid-2">
-        <!-- Columna izquierda: Foto + Gemini BYOK -->
+        <!-- Columna izquierda: Fotos + Gemini 4 Vision -->
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">1. Fotografía de la seta</h3>
-              <p class="panel-subtitle">Incluye sombrero, láminas/poros y base del pie para mejor precisión</p>
+              <h3 class="panel-title">1. Fotografías de la seta (hasta 3 ángulos)</h3>
+              <p class="panel-subtitle">Ideal: foto 1 sombrero · foto 2 himenio (poros/láminas) · foto 3 base del pie</p>
             </div>
           </div>
 
-          <input id="scannerFileInput" type="file" accept="image/*" capture="environment" hidden>
+          <input id="scannerFileInput" type="file" accept="image/*" multiple hidden>
+          <input id="scannerCameraInput" type="file" accept="image/*" capture="environment" hidden>
+
           <div id="uploadZone" class="upload-zone" role="button" tabindex="0">
-            <img id="scannerPreviewImg" class="upload-preview" alt="Vista previa de la seta" hidden>
+            <div id="scannerMultiPreview" class="multi-photo-grid" hidden></div>
             <div id="uploadPrompt">
               <div style="font-size:2.1rem;margin-bottom:0.35rem">📷</div>
-              <div style="font-weight:700">Toca para hacer foto o elegir de galería</div>
-              <p class="small muted mt-sm" style="margin-top:0.25rem">Analiza el tono del sombrero en local sin enviar nada, o usa Gemini Vision</p>
+              <div style="font-weight:700">Toca para subir 1 a 3 fotos de la seta</div>
+              <p class="small muted mt-sm" style="margin-top:0.25rem">Analiza color en local al instante o envía a Gemini 4 Hydrogen / Neon / Carbon</p>
             </div>
             <div id="detectedColorChipWrap"></div>
-            <button type="button" id="clearPhotoBtn" class="btn btn-outline btn-sm mt-sm" hidden>Quitar foto</button>
+            <div style="display:flex;gap:0.45rem;justify-content:center;flex-wrap:wrap;margin-top:0.7rem">
+              <button type="button" id="btnTakeCamera" class="btn btn-outline btn-sm">📸 Hacer foto</button>
+              <button type="button" id="btnPickGallery" class="btn btn-outline btn-sm">🖼️ Galería (1-3 fotos)</button>
+              <button type="button" id="clearPhotoBtn" class="btn btn-danger-outline btn-sm" hidden>Limpiar fotos</button>
+            </div>
           </div>
 
-          <div class="mt-md" style="display:flex;flex-direction:column;gap:0.65rem">
-            <button type="button" id="runGeminiBtn" class="btn btn-primary">✨ Analizar foto con Gemini Vision IA</button>
+          <div class="mt-md" style="display:flex;flex-direction:column;gap:0.7rem">
+            <div class="field">
+              <label for="geminiModelSelect">Modelo Gemini Vision (Google AI Studio)</label>
+              <select id="geminiModelSelect"></select>
+            </div>
 
-            <details id="geminiConfigDetails" class="panel" style="padding:0.85rem;background:var(--surface-soft)">
-              <summary style="cursor:pointer;font-weight:600;font-size:0.84rem">⚙️ Configurar clave API de Google Gemini (opcional · local)</summary>
+            <button type="button" id="runGeminiBtn" class="btn btn-primary">✨ Analizar con Gemini 4 Vision IA</button>
+
+            <details id="geminiConfigDetails" class="panel" style="padding:0.9rem;background:var(--surface-soft)">
+              <summary style="cursor:pointer;font-weight:700;font-size:0.85rem">🔑 Configurar claves API de Google AI Studio (100 % local en tu navegador)</summary>
               <p id="apiKeyStatus" class="small muted mt-sm"></p>
-              <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
-                <input id="geminiApiKeyInput" type="password" placeholder="AIza..." style="flex:1;padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface)">
-                <button type="button" id="saveApiKeyBtn" class="btn btn-outline btn-sm">Guardar</button>
+              <div class="field mt-sm">
+                <label for="geminiApiKeyInput">Clave(s) de Google AI Studio (puedes poner varias, una por línea, para rotación automática)</label>
+                <textarea id="geminiApiKeyInput" rows="2" placeholder="AIzaSy... (clave principal)&#10;AIzaSy... (clave de respaldo opcional)"></textarea>
               </div>
-              <p class="small muted mt-sm">Tu clave se guarda únicamente en el <code>localStorage</code> de tu navegador y se comunica directamente con Google API.</p>
+              <div class="field mt-sm">
+                <label for="geminiCustomModelInput">ID de modelo personalizado (opcional, sobreescribe el selector)</label>
+                <input id="geminiCustomModelInput" type="text" placeholder="Ej. gemini-4-hydrogen, gemini-4-neon, gemini-4-carbon…">
+              </div>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.65rem">
+                <button type="button" id="saveApiKeyBtn" class="btn btn-primary btn-sm">Guardar claves</button>
+                <button type="button" id="testGeminiBtn" class="btn btn-outline btn-sm">🔌 Probar conexión Gemini 4</button>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir AI Studio ↗</a>
+              </div>
+              <p class="small muted mt-sm">Por seguridad (repositorio público en GitHub Pages), tus claves nunca se guardan en el código: permanecen solo en el <code>localStorage</code> de tu dispositivo y se envían por cabecera <code>x-goog-api-key</code> directamente a Google.</p>
             </details>
           </div>
 
@@ -220,7 +263,7 @@
           <div class="panel-header">
             <div>
               <h3 class="panel-title">2. Clave de Campo Offline (BU-50008)</h3>
-              <p class="panel-subtitle">Funciona sin cobertura en el monte · Selección instantánea</p>
+              <p class="panel-subtitle">Funciona sin cobertura en el monte · Además añade contexto a Gemini 4</p>
             </div>
             <button type="button" id="resetTraitsBtn" class="btn btn-outline btn-sm">Limpiar</button>
           </div>
@@ -305,7 +348,7 @@
     <section id="view-especies" class="view" aria-label="Catálogo micológico de Las Merindades">
       <div class="section-heading" style="margin-top:0">
         <div>
-          <h2>Catálogo Micológico de Bercedo y Espinosa</h2>
+          <h2>Catálogo Micológico de Bercedo, El Cabrío y Espinosa</h2>
           <p class="panel-subtitle">Especies comestibles estrella y las tóxicas/mortales más peligrosas del coto</p>
         </div>
         <span id="catalogCountLabel" class="mono small muted"></span>
@@ -332,14 +375,68 @@
       <div id="speciesCatalogGrid" class="species-grid"></div>
     </section>
 
-    <!-- ==================== VISTA 4: MAPA Y SETALES GPS ==================== -->
-    <section id="view-mapa" class="view" aria-label="Mapa del Coto BU-50008 y setales GPS">
+    <!-- ==================== VISTA 4: RUTAS IDA Y VUELTA, MAPA, EL CABRÍO Y GOOGLE MAPS / MCP ==================== -->
+    <section id="view-mapa" class="view" aria-label="Rutas ida y vuelta, mapa topográfico, setales de El Cabrío e integración Google Maps MCP">
       <div class="section-heading" style="margin-top:0">
         <div>
-          <h2>Mapa Topográfico BU-50008 y Mis Setales</h2>
-          <p class="panel-subtitle">11 aparcamientos oficiales señalizados (ETRS89), puntos de permiso y tus coordenadas privadas guardadas solo en tu móvil.</p>
+          <h2>Rutas Ida y Vuelta · Mapa BU-50008 · Google Maps / MCP</h2>
+          <p class="panel-subtitle">Elige tu punto de partida (dirección o GPS), filtra por tipo de ruta ida y vuelta e importa tus marcadores de Perretxico de El Cabrío.</p>
+        </div>
+        <span id="mcpStatusBadge" class="mcp-status-pill">🗺️ Google Maps + Open Routing</span>
+      </div>
+
+      <!-- Selector de Punto de Partida (Dirección o Mi Ubicación) -->
+      <div class="origin-bar">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem">
+          <div>
+            <strong style="font-size:0.95rem">🚩 Punto de partida y regreso (Ida y Vuelta)</strong>
+            <p id="activeOriginLabel" class="small muted mt-sm" style="margin-top:0.12rem">Origen actual: Bercedo de Montija (43.0956, -3.4426)</p>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+            <button type="button" id="btnOriginGps" class="btn btn-primary btn-sm">📍 Usar mi ubicación</button>
+            <button type="button" id="btnToggleRadar" class="btn btn-outline btn-sm">🌧️ Radar lluvia</button>
+          </div>
+        </div>
+
+        <div class="origin-input-row">
+          <input id="originAddressInput" type="text" placeholder="Escribe cualquier dirección o localidad (ej. Bilbao, Bercedo, Calle Mayor Espinosa…)">
+          <button type="button" id="btnGeocodeOrigin" class="btn btn-amber btn-sm">Fijar dirección</button>
+        </div>
+
+        <div class="chip-row mt-sm">
+          <button type="button" class="chip" data-preset-origin="bercedo">Bercedo</button>
+          <button type="button" class="chip" data-preset-origin="cabrio">Alto del Cabrío</button>
+          <button type="button" class="chip" data-preset-origin="espinosa">Espinosa</button>
+          <button type="button" class="chip" data-preset-origin="bilbao">Bilbao</button>
+          <button type="button" class="chip" data-preset-origin="villasana">Villasana de Mena</button>
         </div>
       </div>
+
+      <!-- Resumen de Ruta Ida y Vuelta Activa -->
+      <div id="activeRouteBanner" class="active-route-banner" hidden></div>
+
+      <!-- Mapa Topográfico Interactivo -->
+      <div id="cotoMap" class="map-box mb-md"></div>
+
+      <!-- Filtros por Tipo de Ruta Ida y Vuelta -->
+      <div class="section-heading" style="margin-top:0.5rem">
+        <div>
+          <h3>Rutas de Setas Ida y Vuelta por Tipo</h3>
+          <p class="panel-subtitle">Todas calculan aproximación ida y vuelta desde tu origen + recorrido a pie con retorno al coche</p>
+        </div>
+        <button type="button" id="btnCustomPerretxicoRoute" class="btn btn-amber btn-sm">🌼 Ruta I/V por mis setales de Perretxico</button>
+      </div>
+
+      <div class="chip-row mb-md" role="group" aria-label="Filtrar rutas por tipo">
+        <button class="chip active" data-route-type="all">Todas (6)</button>
+        <button class="chip" data-route-type="perretxico">🌼 Perretxico (El Cabrío)</button>
+        <button class="chip" data-route-type="boletus">🍄 Boletus (Hayedo)</button>
+        <button class="chip" data-route-type="niscalo">🌲 Níscalo (Pinar)</button>
+        <button class="chip" data-route-type="familiar">👨‍👩‍👧 Familiar / Suave</button>
+        <button class="chip" data-route-type="montana">⛰️ Montaña / Exigente</button>
+      </div>
+
+      <div id="routesCatalogGrid" class="grid-3 mb-md"></div>
 
       <!-- Regreso al Coche / Brújula -->
       <div class="car-compass-box">
@@ -354,78 +451,114 @@
         </div>
       </div>
 
-      <div id="cotoMap" class="map-box mb-md"></div>
-
       <div class="grid-2">
-        <!-- Registrar setal privado -->
+        <!-- Importador de Marcadores de Google Maps (El Cabrío / Perretxicos) + Setal GPS -->
         <article class="panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">Guardar Setal Privado</h3>
-              <p class="panel-subtitle">Toca un punto del mapa o usa tu GPS · 100% local y secreto</p>
+              <h3 class="panel-title">🌼 Mis Setales de Perretxico (Google Maps / El Cabrío)</h3>
+              <p class="panel-subtitle">Importa tus marcadores guardados de Google Maps en privado (solo en tu dispositivo, nunca públicos)</p>
             </div>
-            <button type="button" id="btnGpsHere" class="btn btn-primary btn-sm">📍 Usar mi GPS</button>
           </div>
 
-          <form id="spotForm" class="form-grid">
-            <div class="field" style="grid-column:1/-1">
-              <label for="spotSpeciesSelect">Especie encontrada</label>
-              <select id="spotSpeciesSelect"></select>
+          <div class="panel mb-md" style="background:var(--amber-soft);border-color:color-mix(in srgb, var(--amber) 35%, transparent);padding:0.95rem">
+            <strong style="font-size:0.88rem">📥 Importar tus marcadores de Google Maps (El Cabrío, etc.)</strong>
+            <p class="small muted mt-sm" style="margin-top:0.2rem">Sube un archivo de <strong>Google Takeout</strong> (<code>Saved Places.json</code> / <code>.csv</code>), <strong>Google My Maps</strong> (<code>.kml</code>) o <code>.gpx</code>, <strong>o pega aquí tus enlaces/coordenadas de Google Maps</strong> (uno por línea):</p>
+            <textarea id="gmapsPasteInput" rows="3" class="mt-sm" placeholder="Ejemplo:&#10;Setal Espino El Cabrío https://www.google.com/maps/@43.0912,-3.4360,17z&#10;Prado Norte Bercedo 43.0948, -3.4415" style="width:100%;padding:0.55rem 0.75rem;border-radius:10px;border:1px solid var(--border-strong);background:var(--surface);font-size:0.82rem"></textarea>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.55rem">
+              <button type="button" id="btnImportGmapsText" class="btn btn-amber btn-sm">🌼 Importar como Perretxicos</button>
+              <button type="button" id="btnImportGmapsFile" class="btn btn-outline btn-sm">📂 Subir archivo KML / JSON / CSV / GPX</button>
+              <input id="gmapsFileInput" type="file" accept=".json,.geojson,.kml,.csv,.gpx,.txt" hidden>
             </div>
+          </div>
 
-            <div class="field">
-              <label for="spotHabitat">Hábitat</label>
-              <select id="spotHabitat">
-                <option value="Hayedo">Hayedo</option>
-                <option value="Robledal">Robledal</option>
-                <option value="Pinar">Pinar</option>
-                <option value="Pradera">Pradera</option>
-              </select>
+          <!-- Registro manual / GPS rápido -->
+          <details class="panel mb-md" style="padding:0.9rem;background:var(--surface-soft)">
+            <summary style="cursor:pointer;font-weight:700;font-size:0.86rem">📍 Registrar un setal nuevo por GPS o tocando el mapa</summary>
+            <form id="spotForm" class="form-grid mt-sm">
+              <div class="field" style="grid-column:1/-1">
+                <label for="spotSpeciesSelect">Especie encontrada</label>
+                <select id="spotSpeciesSelect"></select>
+              </div>
+              <div class="field">
+                <label for="spotHabitat">Hábitat</label>
+                <select id="spotHabitat">
+                  <option value="Pradera">Pradera / Espino (Perretxico)</option>
+                  <option value="Hayedo">Hayedo</option>
+                  <option value="Robledal">Robledal</option>
+                  <option value="Pinar">Pinar</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="spotWeight">Peso estimado (kg)</label>
+                <input id="spotWeight" type="number" min="0" max="20" step="0.1" value="0.5">
+              </div>
+              <div class="field">
+                <label for="spotLat">Latitud</label>
+                <input id="spotLat" type="number" step="0.00001" placeholder="43.09111" required>
+              </div>
+              <div class="field">
+                <label for="spotLon">Longitud</label>
+                <input id="spotLon" type="number" step="0.00001" placeholder="-3.43556" required>
+              </div>
+              <div class="field" style="grid-column:1/-1">
+                <label for="spotNotes">Notas / Referencia (ej. El Cabrío, junto a espino)</label>
+                <input id="spotNotes" type="text" placeholder="Referencia privada del setal…">
+              </div>
+              <div style="grid-column:1/-1;display:flex;gap:0.45rem;flex-wrap:wrap">
+                <button type="button" id="btnGpsHere" class="btn btn-outline btn-sm">📍 Usar mi GPS</button>
+                <button type="submit" class="btn btn-primary btn-sm">Guardar setal</button>
+              </div>
+            </form>
+          </details>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem">
+            <h4>Tus setales guardados (<span id="spotsCountNum">0</span>)</h4>
+            <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+              <button type="button" id="btnExportGpx" class="btn btn-outline btn-sm">⬇ GPX</button>
+              <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">⬇ JSON</button>
             </div>
-
-            <div class="field">
-              <label for="spotWeight">Peso estimado en cesta (kg)</label>
-              <input id="spotWeight" type="number" min="0" max="20" step="0.1" value="0.5">
-            </div>
-
-            <div class="field">
-              <label for="spotLat">Latitud</label>
-              <input id="spotLat" type="number" step="0.00001" placeholder="43.10587" required>
-            </div>
-
-            <div class="field">
-              <label for="spotLon">Longitud</label>
-              <input id="spotLon" type="number" step="0.00001" placeholder="-3.46428" required>
-            </div>
-
-            <div class="field" style="grid-column:1/-1">
-              <label for="spotNotes">Notas de orientación / referencia</label>
-              <input id="spotNotes" type="text" placeholder="Ej. Cara norte junto a acebo grande, musgo húmedo…">
-            </div>
-
-            <div style="grid-column:1/-1;display:flex;gap:0.5rem;flex-wrap:wrap">
-              <button type="submit" class="btn btn-primary">Guardar setal privado</button>
-              <button type="button" id="btnExportGpx" class="btn btn-outline btn-sm">⬇ Exportar GPX</button>
-              <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">⬇ Backup JSON</button>
-              <button type="button" id="btnImportJson" class="btn btn-outline btn-sm">⬆ Importar JSON</button>
-              <input id="importSpotsInput" type="file" accept=".json" hidden>
-            </div>
-          </form>
-
-          <h4 class="mt-lg mb-md">Tus setales guardados</h4>
+          </div>
           <div id="privateSpotsList" class="spot-list"></div>
         </article>
 
-        <!-- Directorio de los 11 aparcamientos oficiales BU-50008 -->
-        <article class="panel">
-          <div class="panel-header">
-            <div>
-              <h3 class="panel-title">Aparcamientos Oficiales BU-50008</h3>
-              <p class="panel-subtitle">Accesos autorizados en Montes de Utilidad Pública (La Engaña – Merindades Norte)</p>
+        <!-- Columna derecha: Integración Google Maps MCP + Aparcamientos Oficiales -->
+        <div style="display:flex;flex-direction:column;gap:1.1rem">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">🔗 Integración Google Maps vía MCP</h3>
+                <p class="panel-subtitle">Conecta tu servidor MCP de Google Maps (JSON-RPC 2.0 HTTP) para geocodificación y rutas oficiales, con respaldo automático OSRM/Nominatim.</p>
+              </div>
             </div>
-          </div>
-          <div id="officialParkingsList" class="spot-list"></div>
-        </article>
+
+            <div class="form-grid">
+              <div class="field" style="grid-column:1/-1">
+                <label for="mcpEndpointInput">URL Endpoint HTTP del servidor MCP de Google Maps</label>
+                <input id="mcpEndpointInput" type="url" placeholder="Ej. https://tu-puente-mcp.dominio.com/mcp o http://localhost:3000/mcp">
+              </div>
+              <div class="field" style="grid-column:1/-1">
+                <label for="mcpTokenInput">Token Bearer (opcional)</label>
+                <input id="mcpTokenInput" type="password" placeholder="Token de autorización si tu puente MCP lo requiere">
+              </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">
+              <button type="button" id="btnSaveMcp" class="btn btn-primary btn-sm">Guardar configuración MCP</button>
+              <button type="button" id="btnTestMcp" class="btn btn-outline btn-sm">🔌 Probar conexión MCP</button>
+            </div>
+            <p id="mcpTestLog" class="small muted mt-sm">Herramientas soportadas: <code>maps_geocode</code>, <code>maps_directions</code>, <code>maps_elevation</code>. Sin servidor MCP activo, la app usa automáticamente Nominatim + OSRM + enlaces nativos Ida y Vuelta de Google Maps.</p>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">🅿️ Aparcamientos Oficiales BU-50008</h3>
+                <p class="panel-subtitle">11 estacionamientos señalizados en Montes de Utilidad Pública</p>
+              </div>
+            </div>
+            <div id="officialParkingsList" class="spot-list" style="max-height:420px;overflow-y:auto;padding-right:4px"></div>
+          </article>
+        </div>
       </div>
     </section>
 
@@ -434,13 +567,12 @@
       <div class="section-heading" style="margin-top:0">
         <div>
           <h2>Coto Micológico BU-50008</h2>
-          <p class="panel-subtitle">La Engaña – Merindades Norte · Montija (Bercedo), Espinosa de los Monteros, Sotoscueva y Valdeporres</p>
+          <p class="panel-subtitle">La Engaña – Merindades Norte · Montija (Bercedo / El Cabrío), Espinosa de los Monteros, Sotoscueva y Valdeporres</p>
         </div>
         <a href="https://micologiamerindadesnorte.es/permisos/" target="_blank" rel="noopener" class="btn btn-amber btn-sm">Comprar permiso online ↗</a>
       </div>
 
       <div class="grid-2">
-        <!-- Cartera Digital de Permiso Offline -->
         <article class="panel">
           <h3 class="panel-title mb-md">Tu Cartera de Permiso (Offline)</h3>
           <div id="permitCardDisplay" class="permit-card-display mb-md"></div>
@@ -475,7 +607,6 @@
           </form>
         </article>
 
-        <!-- Checklist Pre-Salida -->
         <article class="panel">
           <div class="panel-header">
             <div>
@@ -487,7 +618,6 @@
         </article>
       </div>
 
-      <!-- Tarifas Oficiales -->
       <article class="panel mt-lg">
         <div class="panel-header">
           <div>
@@ -511,7 +641,6 @@
         </div>
       </article>
 
-      <!-- Puntos de venta en Bercedo y Espinosa -->
       <article class="panel mt-lg">
         <div class="panel-header">
           <div>
@@ -522,7 +651,6 @@
         <div id="permitPointsList" class="grid-2"></div>
       </article>
 
-      <!-- Normativa -->
       <div class="section-heading">
         <h2>Normativa de Recolección (Decreto 31/2017 CyL)</h2>
       </div>
@@ -530,18 +658,18 @@
     </section>
 
     <footer class="footer-note">
-      <span><strong>MicoMerindades IA</strong> · PWA offline para Bercedo, Espinosa de los Monteros y Coto BU-50008.</span>
-      <span>Fuentes: <a href="https://micologiamerindadesnorte.es/" target="_blank" rel="noopener">La Engaña – Merindades Norte</a> · <a href="https://www.micologiacyl.es/areas/bu-50008" target="_blank" rel="noopener">Micología CyL</a> · Open-Meteo</span>
+      <span><strong>MicoMerindades IA</strong> · PWA offline para Bercedo, El Cabrío, Espinosa y Coto BU-50008.</span>
+      <span>Fuentes: <a href="https://micologiamerindadesnorte.es/" target="_blank" rel="noopener">La Engaña – Merindades Norte</a> · <a href="https://www.micologiacyl.es/areas/bu-50008" target="_blank" rel="noopener">Micología CyL</a> · Open-Meteo · RainViewer</span>
     </footer>
   </main>
 
-  <!-- Navegación Inferior Móvil (Estilo App Nativa) -->
+  <!-- Navegación Inferior Móvil -->
   <nav class="bottom-nav" aria-label="Navegación móvil">
-    <button class="active" data-nav="inicio"><span class="bn-ico">🌲</span>Inicio</button>
-    <button data-nav="escaner"><span class="bn-ico">📸</span>Escáner</button>
+    <button class="active" data-nav="inicio"><span class="bn-ico">🌦️</span>Tiempo</button>
+    <button data-nav="mapa"><span class="bn-ico">🥾</span>Rutas</button>
+    <button data-nav="escaner"><span class="bn-ico">✨</span>IA 4</button>
     <button data-nav="especies"><span class="bn-ico">🍄</span>Setas</button>
-    <button data-nav="mapa"><span class="bn-ico">🗺️</span>Mapa</button>
-    <button data-nav="coto"><span class="bn-ico">🎫</span>BU-50008</button>
+    <button data-nav="coto"><span class="bn-ico">🎫</span>Coto</button>
   </nav>
 
   <!-- Modal Detalle de Especie -->
@@ -549,13 +677,13 @@
     <div id="speciesModalContent" class="modal-dialog"></div>
   </div>
 
-  <!-- Toast de Feedback -->
+  <!-- Toast -->
   <div id="appToast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Scripts -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="./js/data.js"></script>
   <script src="./js/weather.js"></script>
+  <script src="./js/maps-mcp.js"></script>
   <script src="./js/ai-scanner.js"></script>
   <script src="./js/map-spots.js"></script>
   <script src="./js/app.js"></script>

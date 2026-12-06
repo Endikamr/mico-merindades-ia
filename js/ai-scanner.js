@@ -1,28 +1,80 @@
 /**
- * MicoMerindades IA — Escáner IA Dual (Gemini Vision BYOK + Motor Dicotómico Offline)
- * Incluye analizador cromático local en Canvas para orientar el color del sombrero sin conexión.
+ * MicoMerindades IA — Escáner IA Multimodal con Gemini 4 (Hydrogen / Neon / Carbon)
+ * Soporta hasta 3 fotografías simultáneas (sombrero, himenio, pie), rotación de múltiples
+ * claves de Google AI Studio (guardadas solo en localStorage) y Clave de Campo Offline.
  */
 
 window.MicoAIScanner = (() => {
-  const API_KEY_STORAGE = 'mico_gemini_api_key';
-  let currentImageBase64 = null;
-  let currentImageMime = 'image/jpeg';
+  const API_KEYS_STORAGE = 'mico_gemini_api_keys_v2';
+  const LEGACY_KEY_STORAGE = 'mico_gemini_api_key';
+  const MODEL_STORAGE = 'mico_gemini_model_v2';
+
+  const SUPPORTED_MODELS = [
+    { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Recomendado · Visión rápida + capa gratuita)' },
+    { id: 'gemini-4-neon', label: 'Gemini 4 Neon (Visión profunda y razonamiento 1M)' },
+    { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (Máxima precisión frontier en visión)' },
+    { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (Ultra-rápido / respaldo)' }
+  ];
+
+  // Hasta 3 imágenes para análisis micológico completo (sombrero, láminas/poros, base del pie)
+  let images = [];
   let detectedColorHint = null;
 
-  function getApiKey() {
-    return localStorage.getItem(API_KEY_STORAGE) || '';
+  function getApiKeys() {
+    const raw = localStorage.getItem(API_KEYS_STORAGE) || localStorage.getItem(LEGACY_KEY_STORAGE) || '';
+    return raw
+      .split(/[\n,;]+/)
+      .map(k => k.trim())
+      .filter(Boolean);
   }
 
-  function setApiKey(key) {
-    const clean = (key || '').trim();
-    if (clean) localStorage.setItem(API_KEY_STORAGE, clean);
-    else localStorage.removeItem(API_KEY_STORAGE);
+  function getApiKeysRaw() {
+    return localStorage.getItem(API_KEYS_STORAGE) || localStorage.getItem(LEGACY_KEY_STORAGE) || '';
+  }
+
+  function setApiKeysRaw(raw) {
+    const cleanLines = (raw || '')
+      .split(/[\n,;]+/)
+      .map(k => k.trim())
+      .filter(Boolean);
+    if (cleanLines.length) {
+      localStorage.setItem(API_KEYS_STORAGE, cleanLines.join('\n'));
+      localStorage.setItem(LEGACY_KEY_STORAGE, cleanLines[0]);
+    } else {
+      localStorage.removeItem(API_KEYS_STORAGE);
+      localStorage.removeItem(LEGACY_KEY_STORAGE);
+    }
+    return cleanLines;
+  }
+
+  function getSelectedModel() {
+    return localStorage.getItem(MODEL_STORAGE) || 'gemini-4-hydrogen';
+  }
+
+  function setSelectedModel(modelId) {
+    const clean = (modelId || 'gemini-4-hydrogen').trim();
+    localStorage.setItem(MODEL_STORAGE, clean);
+    return clean;
   }
 
   /**
-   * Comprime la foto seleccionada en cliente y extrae el tono cromático dominante del centro.
+   * Comprime hasta 3 fotos en cliente y analiza el tono dominante del sombrero de la foto principal.
    */
-  function processImageFile(file) {
+  async function addImageFiles(fileList) {
+    const files = Array.from(fileList || []).slice(0, 3);
+    if (!files.length) return { images, colorHint: detectedColorHint };
+
+    const processed = [];
+    for (const file of files) {
+      const item = await compressOneFile(file);
+      processed.push(item);
+    }
+    images = [...images, ...processed].slice(0, 3);
+    detectedColorHint = images[0]?.colorHint || null;
+    return { images, colorHint: detectedColorHint, rgb: images[0]?.rgb };
+  }
+
+  function compressOneFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
@@ -30,7 +82,7 @@ window.MicoAIScanner = (() => {
         const img = new Image();
         img.onerror = () => reject(new Error('Formato de imagen no soportado'));
         img.onload = () => {
-          const maxSide = 960;
+          const maxSide = 1200; // Mayor resolución para Gemini 4 Vision
           let w = img.width;
           let h = img.height;
           if (w > maxSide || h > maxSide) {
@@ -43,11 +95,9 @@ window.MicoAIScanner = (() => {
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
 
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-          currentImageBase64 = dataUrl.split(',')[1];
-          currentImageMime = 'image/jpeg';
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          const base64 = dataUrl.split(',')[1];
 
-          // Análisis cromático en la región central (40% x 40%) donde suele estar el sombrero
           const sx = Math.floor(w * 0.3);
           const sy = Math.floor(h * 0.28);
           const sw = Math.max(10, Math.floor(w * 0.4));
@@ -64,12 +114,13 @@ window.MicoAIScanner = (() => {
           const avgR = Math.round(rSum / Math.max(1, count));
           const avgG = Math.round(gSum / Math.max(1, count));
           const avgB = Math.round(bSum / Math.max(1, count));
-          detectedColorHint = classifyColor(avgR, avgG, avgB);
 
           resolve({
             previewUrl: dataUrl,
+            base64,
+            mime: 'image/jpeg',
             rgb: { r: avgR, g: avgG, b: avgB },
-            colorHint: detectedColorHint
+            colorHint: classifyColor(avgR, avgG, avgB)
           });
         };
         img.src = reader.result;
@@ -115,71 +166,35 @@ window.MicoAIScanner = (() => {
       let maxPossible = 0;
       const reasons = [];
 
-      // 1. Himenio (peso más alto: rasgo morfológico definitivo)
       if (criteria.hymenium && criteria.hymenium !== 'cualquiera') {
         maxPossible += 40;
-        if (sp.traits.hymenium === criteria.hymenium) {
-          score += 40;
-          reasons.push(`Himenio: ${criteria.hymenium}`);
-        } else {
-          score -= 22;
-        }
+        if (sp.traits.hymenium === criteria.hymenium) { score += 40; reasons.push(`Himenio: ${criteria.hymenium}`); }
+        else score -= 22;
       }
-
-      // 2. Color del sombrero
       if (criteria.capColor && criteria.capColor !== 'cualquiera') {
         maxPossible += 22;
-        if (sp.traits.capColors.includes(criteria.capColor)) {
-          score += 22;
-          reasons.push(`Color sombrero compatible`);
-        }
+        if (sp.traits.capColors.includes(criteria.capColor)) { score += 22; reasons.push('Color sombrero compatible'); }
       }
-
-      // 3. Hábitat en BU-50008
       if (criteria.habitat && criteria.habitat !== 'cualquiera') {
         maxPossible += 18;
-        if (sp.habitats.includes(criteria.habitat)) {
-          score += 18;
-          reasons.push(`Hábitat: ${criteria.habitat}`);
-        }
+        if (sp.habitats.includes(criteria.habitat)) { score += 18; reasons.push(`Hábitat: ${criteria.habitat}`); }
       }
-
-      // 4. Anillo / Volva (crítico para seguridad Amanita / Macrolepiota / Galerina)
       if (criteria.ring && criteria.ring !== 'cualquiera') {
         maxPossible += 16;
-        if (sp.traits.ring === criteria.ring) {
-          score += 16;
-          reasons.push(criteria.ring === 'si' ? 'Presenta anillo' : 'Sin anillo');
-        } else {
-          score -= 12;
-        }
+        if (sp.traits.ring === criteria.ring) { score += 16; reasons.push(criteria.ring === 'si' ? 'Presenta anillo' : 'Sin anillo'); }
+        else score -= 12;
       }
-
       if (criteria.volva && criteria.volva !== 'cualquiera') {
         maxPossible += 18;
-        if (sp.traits.volva === criteria.volva) {
-          score += 18;
-          reasons.push(criteria.volva === 'si' ? 'Presenta volva basal' : 'Sin volva');
-        } else {
-          score -= 16;
-        }
+        if (sp.traits.volva === criteria.volva) { score += 18; reasons.push(criteria.volva === 'si' ? 'Presenta volva basal' : 'Sin volva'); }
+        else score -= 16;
       }
-
-      // 5. Reacción al corte / látex
       if (criteria.bruising && criteria.bruising !== 'cualquiera') {
         maxPossible += 18;
-        if (sp.traits.bruising === criteria.bruising) {
-          score += 18;
-          reasons.push('Reacción al corte coincidente');
-        } else {
-          score -= 10;
-        }
+        if (sp.traits.bruising === criteria.bruising) { score += 18; reasons.push('Reacción al corte coincidente'); }
+        else score -= 10;
       }
-
-      // Pequeño bono estacional si coincide con el mes actual
-      if (sp.months.includes(month)) {
-        score += 4;
-      }
+      if (sp.months.includes(month)) score += 4;
 
       const pct = maxPossible > 0
         ? Math.max(5, Math.min(96, Math.round(((score + maxPossible * 0.25) / (maxPossible * 1.25)) * 100)))
@@ -190,94 +205,155 @@ window.MicoAIScanner = (() => {
 
     scored.sort((a, b) => b.score - a.score || b.pct - a.pct);
     const top = scored.slice(0, 4);
-
-    // Detectar si alguna especie mortal o tóxica está entre las candidatas para mostrar alerta prominente
     const dangerAlert = top.some(item => item.species.edibility === 'mortal' || item.species.edibility === 'toxica');
-
     return { top, dangerAlert };
   }
 
   /**
-   * Análisis Multimodal Real con Google Gemini Vision API (BYOK local).
+   * Prueba rápida de conexión con Google AI Studio y el modelo elegido (Gemini 4 Hydrogen, etc.).
+   */
+  async function testApiConnection() {
+    const keys = getApiKeys();
+    if (!keys.length) throw new Error('Añade al menos una clave API de Google AI Studio primero.');
+    const model = getSelectedModel();
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': keys[0]
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: 'Responde únicamente: OK' }] }],
+        generationConfig: { maxOutputTokens: 12 }
+      })
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`HTTP ${res.status} con ${model}: ${txt.slice(0, 120)}`);
+    }
+    return { ok: true, model };
+  }
+
+  /**
+   * Análisis Multimodal de Visión con Gemini 4 (Hydrogen / Neon / Carbon) y rotación automática de claves + respaldo.
    */
   async function analyzeWithGemini(criteria) {
-    const apiKey = getApiKey();
-    if (!apiKey) {
-      throw new Error('NO_API_KEY');
-    }
-    if (!currentImageBase64) {
-      throw new Error('NO_IMAGE');
-    }
+    const keys = getApiKeys();
+    if (!keys.length) throw new Error('NO_API_KEY');
+    if (!images.length) throw new Error('NO_IMAGE');
+
+    const primaryModel = getSelectedModel();
+    const modelChain = Array.from(new Set([primaryModel, 'gemini-4-hydrogen', 'gemini-3.8-flash']));
 
     const fieldContext = [
-      criteria.habitat !== 'cualquiera' ? `Hábitat observado: ${criteria.habitat}` : null,
-      criteria.hymenium !== 'cualquiera' ? `Himenio observado: ${criteria.hymenium}` : null,
+      criteria.habitat !== 'cualquiera' ? `Hábitat: ${criteria.habitat}` : null,
+      criteria.hymenium !== 'cualquiera' ? `Himenio: ${criteria.hymenium}` : null,
       criteria.ring !== 'cualquiera' ? `Anillo: ${criteria.ring}` : null,
       criteria.volva !== 'cualquiera' ? `Volva: ${criteria.volva}` : null,
       criteria.bruising !== 'cualquiera' ? `Corte/látex: ${criteria.bruising}` : null
     ].filter(Boolean).join('; ');
 
-    const prompt = `Eres un micólogo experto en la comarca de Las Merindades (Bercedo, Espinosa de los Monteros, Coto BU-50008, Burgos, España).
-Analiza esta fotografía de una seta silvestre${fieldContext ? ` junto con las notas de campo del recolector (${fieldContext})` : ''}.
-Sé conservador y prioriza SIEMPRE la seguridad alimentaria. Si la imagen no muestra claramente el himenio (láminas/poros) o la base del pie, indícalo como limitación y reduce la confianza.
-Responde EXCLUSIVAMENTE en JSON válido con esta estructura exacta (sin markdown ni texto extra):
+    const prompt = `Eres un micólogo especialista en la comarca de Las Merindades (Bercedo, Alto del Cabrío, Espinosa de los Monteros, Coto BU-50008, Burgos, España).
+Analiza con máximo rigor morfológico estas ${images.length} fotografía(s) de una seta silvestre${fieldContext ? ` junto con las observaciones de campo (${fieldContext})` : ''}.
+Reglas estrictas de seguridad:
+1. Evalúa por separado: sombrero (cutícula, margen), himenio (láminas/poros/pliegues/aguijones y color) y pie (retícula, anillo, volva basal).
+2. Si falta vista del himenio o de la base del pie (volva), indícalo explícitamente en "datos_faltantes" y limita la confianza.
+3. Prioriza descartar confusiones mortales o tóxicas presentes en Burgos (Amanita phalloides, Entoloma sinuatum, Inocybe erubescens, Rubroboletus satanas, Galerina marginata, Lepiota pequeñas).
+
+Responde EXCLUSIVAMENTE en JSON válido (sin markdown):
 {
-  "especie_probable": "Nombre común y científico",
+  "especie_probable": "Nombre común y nombre científico",
   "confianza_pct": 0,
   "comestibilidad": "excelente | comestible | precaucion | toxica | mortal | indeterminada",
-  "etiqueta_comestibilidad": "Resumen claro en español",
+  "etiqueta_comestibilidad": "Etiqueta clara en español",
+  "analisis_morfologico": {
+    "sombrero": "descripción breve observada",
+    "himenio": "descripción breve observada",
+    "pie_y_base": "descripción breve observada"
+  },
   "rasgos_observados": ["rasgo 1", "rasgo 2", "rasgo 3"],
-  "confusiones_peligrosas": ["especie similar peligrosa 1"],
-  "consejo_campo": "Consejo práctico y verificación presencial obligatoria antes de consumir."
+  "datos_faltantes": "Qué foto adicional ayudaría a confirmar (o 'Ninguno' si se ven todos los planos)",
+  "confusiones_peligrosas": ["especie peligrosa similar 1"],
+  "normativa_bu50008": "Tamaño mínimo legal CyL y cupo en BU-50008 si aplica",
+  "consejo_campo": "Consejo práctico de seguridad y verificación presencial obligatoria."
 }`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const parts = [
+      { text: prompt },
+      ...images.map(im => ({ inline_data: { mime_type: im.mime, data: im.base64 } }))
+    ];
+
     const body = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          { inline_data: { mime_type: currentImageMime, data: currentImageBase64 } }
-        ]
-      }],
+      contents: [{ parts }],
       generationConfig: {
-        temperature: 0.2,
+        temperature: 0.15,
         responseMimeType: 'application/json'
       }
     };
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    });
+    let lastErr = null;
+    for (const model of modelChain) {
+      for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+        const key = keys[kIdx];
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key
+            },
+            body: JSON.stringify(body)
+          });
 
-    if (!response.ok) {
-      const errTxt = await response.text();
-      throw new Error(`Error API Gemini (${response.status}): ${errTxt.slice(0, 140)}`);
+          if (!response.ok) {
+            const errTxt = await response.text();
+            lastErr = new Error(`${model} (HTTP ${response.status}): ${errTxt.slice(0, 140)}`);
+            // Si es cuota agotada (429), probar siguiente clave API de AI Studio
+            if (response.status === 429 && kIdx < keys.length - 1) continue;
+            // Si el modelo no está disponible en esa clave (404/403), saltar al siguiente modelo de respaldo
+            if (response.status === 404 || response.status === 403 || response.status === 400) break;
+            throw lastErr;
+          }
+
+          const data = await response.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleanJson = rawText.replace(/```json|```/g, '').trim();
+          const parsed = JSON.parse(cleanJson);
+          parsed._modelUsed = model;
+          parsed._photosCount = images.length;
+          return parsed;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
     }
 
-    const data = await response.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const cleanJson = rawText.replace(/```json|```/g, '').trim();
-    return JSON.parse(cleanJson);
+    throw lastErr || new Error('No se pudo conectar con Google AI Studio.');
   }
 
-  function clearImage() {
-    currentImageBase64 = null;
+  function clearImages() {
+    images = [];
     detectedColorHint = null;
   }
 
-  function hasImage() {
-    return Boolean(currentImageBase64);
+  function getImages() {
+    return images;
   }
 
   return {
-    getApiKey,
-    setApiKey,
-    processImageFile,
+    SUPPORTED_MODELS,
+    getApiKeys,
+    getApiKeysRaw,
+    setApiKeysRaw,
+    getSelectedModel,
+    setSelectedModel,
+    addImageFiles,
     runOfflineMatch,
+    testApiConnection,
     analyzeWithGemini,
-    clearImage,
-    hasImage
+    clearImages,
+    getImages,
+    hasImage: () => images.length > 0
   };
 })();

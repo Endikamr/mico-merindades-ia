@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mico-merindades-ia-v1';
+const CACHE_NAME = 'mico-merindades-ia-v2';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -7,6 +7,7 @@ const APP_SHELL_ASSETS = [
   './css/styles.css',
   './js/data.js',
   './js/weather.js',
+  './js/maps-mcp.js',
   './js/ai-scanner.js',
   './js/map-spots.js',
   './js/app.js',
@@ -43,12 +44,17 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // No interceptar llamadas directas a Gemini API ni Open-Meteo (tienen su propia gestión offline)
-  if (url.hostname.includes('generativelanguage.googleapis.com') || url.hostname.includes('open-meteo.com')) {
+  // No cachear APIs en tiempo real (Gemini 4, Open-Meteo, RainViewer, Nominatim, OSRM)
+  if (
+    url.hostname.includes('generativelanguage.googleapis.com') ||
+    url.hostname.includes('open-meteo.com') ||
+    url.hostname.includes('rainviewer.com') ||
+    url.hostname.includes('nominatim.openstreetmap.org') ||
+    url.hostname.includes('project-osrm.org')
+  ) {
     return;
   }
 
-  // Cache-first para recursos estáticos locales y teselas/librerías ya visitadas
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -67,7 +73,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate para CDN (Leaflet, fuentes, teselas visitadas)
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
