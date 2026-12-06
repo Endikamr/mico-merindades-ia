@@ -1,0 +1,50 @@
+{
+  "name": "MicoMerindades IA — Coto BU-50008",
+  "short_name": "MicoMerindades",
+  "description": "Guía micológica inteligente, identificador IA, pluviometría y mapa offline para Bercedo, Espinosa de los Monteros y el Coto BU-50008 (La Engaña - Merindades Norte).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f2e9",
+  "theme_color": "#1b3a2b",
+  "lang": "es-ES",
+  "categories": ["navigation", "education", "lifestyle", "weather"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Escáner IA de Setas",
+      "short_name": "Escáner IA",
+      "description": "Identifica setas con IA o clave de campo offline",
+      "url": "./#escaner",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Mapa BU-50008 y Setales",
+      "short_name": "Mapa Coto",
+      "description": "Aparcamientos oficiales y tus setales GPS privados",
+      "url": "./#mapa",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Permiso y Normativa",
+      "short_name": "BU-50008",
+      "description": "Cartera de permiso, tarifas y límites legales",
+      "url": "./#coto",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

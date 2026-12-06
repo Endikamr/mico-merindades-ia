@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>MicoMerindades IA — Guía Micológica Coto BU-50008 (Bercedo · Espinosa)</title>
+  <meta name="description" content="PWA micológica con IA, índice de fructificación por pluviometría real, mapa topográfico de aparcamientos oficiales, setales GPS privados y normativa del Coto BU-50008 en Bercedo y Espinosa de los Monteros (Burgos).">
+  <meta name="theme-color" content="#193829">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MicoMerindades">
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+  <!-- Tipografía Editorial Botánica -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet para mapa topográfico interactivo -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+
+  <!-- Cabecera Superior -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#inicio" class="brand" data-nav="inicio">
+        <img src="./assets/icons/icon-192.png" alt="Emblema MicoMerindades IA" class="brand-logo">
+        <div>
+          <span class="brand-title">MicoMerindades IA</span>
+          <span class="brand-sub">COTO BU-50008 · BERCEDO / ESPINOSA</span>
+        </div>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Navegación principal">
+        <button class="nav-tab active" data-nav="inicio">Inicio</button>
+        <button class="nav-tab" data-nav="escaner">Escáner IA</button>
+        <button class="nav-tab" data-nav="especies">Especies</button>
+        <button class="nav-tab" data-nav="mapa">Mapa y Setales</button>
+        <button class="nav-tab" data-nav="coto">Coto BU-50008</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="installPwaBtn" class="icon-btn install-btn" hidden>⬇ Instalar App</button>
+        <button id="themeToggleBtn" class="icon-btn" title="Cambiar entre Día Botánico y Modo Monte">🌲 Monte</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+
+    <!-- ==================== VISTA 1: INICIO Y PLUVIOMETRÍA ==================== -->
+    <section id="view-inicio" class="view active" aria-label="Inicio e índice micológico">
+      <div class="hero-card">
+        <img src="./assets/img/hero-merindades.webp" alt="Hayedo de Las Merindades con Boletus edulis en musgo" class="hero-bg">
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div>
+            <span class="hero-kicker">Coto Micológico BU-50008 · La Engaña – Merindades Norte</span>
+            <h1>Guía de campo inteligente para Bercedo y Espinosa</h1>
+            <p class="hero-lead">Pluviometría de 14 días, identificador IA dual (funciona offline en el hayedo), aparcamientos oficiales y registro privado de tus setales GPS.</p>
+            <div class="hero-cta-row">
+              <button class="btn btn-amber" data-nav="escaner">📸 Abrir Escáner IA</button>
+              <button class="btn btn-ghost-light" data-nav="mapa">🗺️ Mapa y Setales GPS</button>
+              <button class="btn btn-ghost-light" data-nav="coto">🎫 Permiso BU-50008</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Control rápido de cesta legal del día -->
+      <div class="basket-bar-card">
+        <div style="flex:1;min-width:220px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:0.35rem">
+            <strong style="font-size:0.93rem">🧺 Tu cesta registrada hoy</strong>
+            <span id="basketTodayKg" class="mono" style="font-weight:700">0.00 / 4 kg</span>
+          </div>
+          <div class="progress-track">
+            <div id="basketProgressFill" class="progress-fill" style="width:0%"></div>
+          </div>
+          <p id="basketQuotaNote" class="small muted mt-sm" style="margin-top:0.35rem">Cupo recreativo BU-50008: máx. 4 kg/día general · 2 kg/día perretxico.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" data-nav="mapa">+ Anotar recolección</button>
+      </div>
+
+      <!-- Índice Micológico + Estaciones Bercedo / Espinosa -->
+      <div class="grid-2">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Índice de Fructificación</h2>
+              <p id="stationNameDisplay" class="panel-subtitle">Espinosa de los Monteros (762 m)</p>
+            </div>
+            <div class="segmented" role="group" aria-label="Seleccionar estación meteorológica">
+              <button type="button" data-station="espinosa" class="active">Espinosa</button>
+              <button type="button" data-station="bercedo">Bercedo</button>
+            </div>
+          </div>
+
+          <div class="fruiting-overview">
+            <div id="fruitingScoreRing" class="score-ring mid">
+              <span id="fruitingScoreNum" class="score-num">--</span>
+              <span class="score-unit">ÍNDICE</span>
+            </div>
+            <div>
+              <h3 id="fruitingVerdict" style="font-size:1.15rem">Calculando condiciones…</h3>
+              <p id="fruitingAdvice" class="small muted mt-sm" style="margin-top:0.3rem"></p>
+              <p id="stationZoneNote" class="small mt-sm" style="margin-top:0.4rem;color:var(--forest-mid);font-weight:500"></p>
+            </div>
+          </div>
+
+          <div class="metric-strip">
+            <div class="metric-tile">
+              <span class="metric-label">Lluvia 14 días</span>
+              <span id="metricRain14" class="metric-val">-- mm</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Temp. actual</span>
+              <span id="metricTempNow" class="metric-val">-- °C</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Humedad</span>
+              <span id="metricHumidity" class="metric-val">--%</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Heladas (14d)</span>
+              <span id="metricFrost" class="metric-val">--</span>
+            </div>
+          </div>
+
+          <p id="weatherStatusNote" class="small muted mt-md"></p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Pluviometría 14 días y Hábitats</h2>
+              <p class="panel-subtitle">La lluvia acumulada de los últimos 10-14 días dispara el micelio</p>
+            </div>
+          </div>
+
+          <div id="rainChart14d" class="rain-chart" aria-label="Gráfico de precipitación diaria últimos 14 días"></div>
+
+          <div id="habitatIndices" class="habitat-bars mt-md"></div>
+
+          <div id="forecastStrip" class="forecast-strip" aria-label="Previsión meteorológica 5 días"></div>
+        </article>
+      </div>
+
+      <!-- Especies destacadas de temporada -->
+      <div class="section-heading">
+        <h2 id="seasonalTitle">Especies destacadas en el coto</h2>
+        <button class="btn btn-outline btn-sm" data-nav="especies">Ver las 18 especies →</button>
+      </div>
+      <div id="seasonalPicksGrid" class="grid-3"></div>
+    </section>
+
+    <!-- ==================== VISTA 2: ESCÁNER IA DUAL ==================== -->
+    <section id="view-escaner" class="view" aria-label="Escáner IA de setas">
+      <div class="section-heading" style="margin-top:0">
+        <div>
+          <h2>Escáner IA y Clave de Campo</h2>
+          <p class="panel-subtitle">Identificación orientativa en doble modo: Gemini Vision online o clave botánica 100% offline sin cobertura.</p>
+        </div>
+      </div>
+
+      <div class="safety-banner">
+        <span style="font-size:1.3rem">⚠️</span>
+        <div>
+          <strong>Seguridad micológica obligatoria:</strong> Ninguna IA sustituye la confirmación presencial de un micólogo experto. Ante la más mínima duda, <strong>NO consumas la seta</strong>. Servicio de Información Toxicológica (24h): <a href="tel:915620420"><strong>91 562 04 20</strong></a> · Emergencias: <a href="tel:112"><strong>112</strong></a>.
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Columna izquierda: Foto + Gemini BYOK -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">1. Fotografía de la seta</h3>
+              <p class="panel-subtitle">Incluye sombrero, láminas/poros y base del pie para mejor precisión</p>
+            </div>
+          </div>
+
+          <input id="scannerFileInput" type="file" accept="image/*" capture="environment" hidden>
+          <div id="uploadZone" class="upload-zone" role="button" tabindex="0">
+            <img id="scannerPreviewImg" class="upload-preview" alt="Vista previa de la seta" hidden>
+            <div id="uploadPrompt">
+              <div style="font-size:2.1rem;margin-bottom:0.35rem">📷</div>
+              <div style="font-weight:700">Toca para hacer foto o elegir de galería</div>
+              <p class="small muted mt-sm" style="margin-top:0.25rem">Analiza el tono del sombrero en local sin enviar nada, o usa Gemini Vision</p>
+            </div>
+            <div id="detectedColorChipWrap"></div>
+            <button type="button" id="clearPhotoBtn" class="btn btn-outline btn-sm mt-sm" hidden>Quitar foto</button>
+          </div>
+
+          <div class="mt-md" style="display:flex;flex-direction:column;gap:0.65rem">
+            <button type="button" id="runGeminiBtn" class="btn btn-primary">✨ Analizar foto con Gemini Vision IA</button>
+
+            <details id="geminiConfigDetails" class="panel" style="padding:0.85rem;background:var(--surface-soft)">
+              <summary style="cursor:pointer;font-weight:600;font-size:0.84rem">⚙️ Configurar clave API de Google Gemini (opcional · local)</summary>
+              <p id="apiKeyStatus" class="small muted mt-sm"></p>
+              <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
+                <input id="geminiApiKeyInput" type="password" placeholder="AIza..." style="flex:1;padding:0.5rem 0.7rem;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface)">
+                <button type="button" id="saveApiKeyBtn" class="btn btn-outline btn-sm">Guardar</button>
+              </div>
+              <p class="small muted mt-sm">Tu clave se guarda únicamente en el <code>localStorage</code> de tu navegador y se comunica directamente con Google API.</p>
+            </details>
+          </div>
+
+          <div id="geminiResultBox"></div>
+        </div>
+
+        <!-- Columna derecha: Clave Dicotómica Offline -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">2. Clave de Campo Offline (BU-50008)</h3>
+              <p class="panel-subtitle">Funciona sin cobertura en el monte · Selección instantánea</p>
+            </div>
+            <button type="button" id="resetTraitsBtn" class="btn btn-outline btn-sm">Limpiar</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="traitHymenium">Debajo del sombrero (Himenio)</label>
+              <select id="traitHymenium">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="poros">Poros / Esponja (Boletus…)</option>
+                <option value="laminas">Láminas</option>
+                <option value="pliegues">Pliegues gruesos / Trompeta</option>
+                <option value="aguijones">Aguijones / Púas (Lengua de vaca)</option>
+                <option value="alveolos">Alvéolos tipo panal (Colmenilla)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="traitHabitat">Hábitat / Bosque</label>
+              <select id="traitHabitat">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="Hayedo">Hayedo (Fagus sylvatica)</option>
+                <option value="Robledal">Robledal (Quercus)</option>
+                <option value="Pinar">Pinar (Pinus sylvestris)</option>
+                <option value="Pradera">Pradera / Campa / Espino</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="traitCapColor">Color principal del sombrero</label>
+              <select id="traitCapColor">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="marron">Marrón / Castaño / Caoba</option>
+                <option value="naranja">Naranja vivo / Zanahoria</option>
+                <option value="amarillo">Amarillo dorado</option>
+                <option value="ocre">Ocre / Crema / Avellana</option>
+                <option value="blanco">Blanco / Marfil</option>
+                <option value="rojo">Rojo escarlata / Granate</option>
+                <option value="verde">Verde oliva / Verdoso</option>
+                <option value="gris">Gris / Pizarra</option>
+                <option value="negro">Negro / Muy oscuro</option>
+                <option value="violeta">Violáceo</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="traitRing">¿Tiene anillo en el pie?</label>
+              <select id="traitRing">
+                <option value="cualquiera">No sé / Cualquiera</option>
+                <option value="si">Sí, presenta anillo</option>
+                <option value="no">No tiene anillo</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="traitVolva">¿Tiene volva (saco) en la base?</label>
+              <select id="traitVolva">
+                <option value="cualquiera">No sé / Cualquiera</option>
+                <option value="si">Sí, volva en saco o verrugosa</option>
+                <option value="no">No tiene volva</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="traitBruising">Al cortar la carne o láminas</label>
+              <select id="traitBruising">
+                <option value="cualquiera">Cualquiera</option>
+                <option value="no">Inmutable / sin látex</option>
+                <option value="latex-naranja">Suelta látex naranja zanahoria</option>
+                <option value="azulea">Azulea al corte</option>
+              </select>
+            </div>
+          </div>
+
+          <h4 class="mt-lg mb-md">Candidatas más probables en BU-50008</h4>
+          <div id="offlineMatchesBox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: CATÁLOGO DE ESPECIES ==================== -->
+    <section id="view-especies" class="view" aria-label="Catálogo micológico de Las Merindades">
+      <div class="section-heading" style="margin-top:0">
+        <div>
+          <h2>Catálogo Micológico de Bercedo y Espinosa</h2>
+          <p class="panel-subtitle">Especies comestibles estrella y las tóxicas/mortales más peligrosas del coto</p>
+        </div>
+        <span id="catalogCountLabel" class="mono small muted"></span>
+      </div>
+
+      <div class="filter-bar">
+        <input id="speciesSearch" type="search" class="search-input" placeholder="Buscar por nombre común, local (onddo, perretxico…) o científico…">
+        <div class="chip-row" role="group" aria-label="Filtrar por comestibilidad">
+          <button class="chip active" data-filter-edibility="all">Todas</button>
+          <button class="chip" data-filter-edibility="excelente">★ Excelentes</button>
+          <button class="chip" data-filter-edibility="comestibles">Comestibles</button>
+          <button class="chip" data-filter-edibility="peligrosas">☠️ Tóxicas / Mortales</button>
+        </div>
+      </div>
+
+      <div class="chip-row mb-md" role="group" aria-label="Filtrar por hábitat">
+        <button class="chip active" data-filter-habitat="all">Todos los bosques</button>
+        <button class="chip" data-filter-habitat="Hayedo">Hayedo</button>
+        <button class="chip" data-filter-habitat="Robledal">Robledal</button>
+        <button class="chip" data-filter-habitat="Pinar">Pinar</button>
+        <button class="chip" data-filter-habitat="Pradera">Pradera</button>
+      </div>
+
+      <div id="speciesCatalogGrid" class="species-grid"></div>
+    </section>
+
+    <!-- ==================== VISTA 4: MAPA Y SETALES GPS ==================== -->
+    <section id="view-mapa" class="view" aria-label="Mapa del Coto BU-50008 y setales GPS">
+      <div class="section-heading" style="margin-top:0">
+        <div>
+          <h2>Mapa Topográfico BU-50008 y Mis Setales</h2>
+          <p class="panel-subtitle">11 aparcamientos oficiales señalizados (ETRS89), puntos de permiso y tus coordenadas privadas guardadas solo en tu móvil.</p>
+        </div>
+      </div>
+
+      <!-- Regreso al Coche / Brújula -->
+      <div class="car-compass-box">
+        <div>
+          <strong style="font-size:0.9rem">🧭 Regreso seguro al coche</strong>
+          <p id="carCompassReadout" class="small muted mt-sm" style="margin-top:0.15rem"></p>
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+          <button type="button" id="btnSaveCar" class="btn btn-amber btn-sm">🚗 Guardar coche aquí</button>
+          <button type="button" id="btnCompassCar" class="btn btn-outline btn-sm" hidden>🧭 Distancia y rumbo</button>
+          <button type="button" id="btnClearCar" class="btn btn-danger-outline btn-sm" hidden>Borrar</button>
+        </div>
+      </div>
+
+      <div id="cotoMap" class="map-box mb-md"></div>
+
+      <div class="grid-2">
+        <!-- Registrar setal privado -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Guardar Setal Privado</h3>
+              <p class="panel-subtitle">Toca un punto del mapa o usa tu GPS · 100% local y secreto</p>
+            </div>
+            <button type="button" id="btnGpsHere" class="btn btn-primary btn-sm">📍 Usar mi GPS</button>
+          </div>
+
+          <form id="spotForm" class="form-grid">
+            <div class="field" style="grid-column:1/-1">
+              <label for="spotSpeciesSelect">Especie encontrada</label>
+              <select id="spotSpeciesSelect"></select>
+            </div>
+
+            <div class="field">
+              <label for="spotHabitat">Hábitat</label>
+              <select id="spotHabitat">
+                <option value="Hayedo">Hayedo</option>
+                <option value="Robledal">Robledal</option>
+                <option value="Pinar">Pinar</option>
+                <option value="Pradera">Pradera</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="spotWeight">Peso estimado en cesta (kg)</label>
+              <input id="spotWeight" type="number" min="0" max="20" step="0.1" value="0.5">
+            </div>
+
+            <div class="field">
+              <label for="spotLat">Latitud</label>
+              <input id="spotLat" type="number" step="0.00001" placeholder="43.10587" required>
+            </div>
+
+            <div class="field">
+              <label for="spotLon">Longitud</label>
+              <input id="spotLon" type="number" step="0.00001" placeholder="-3.46428" required>
+            </div>
+
+            <div class="field" style="grid-column:1/-1">
+              <label for="spotNotes">Notas de orientación / referencia</label>
+              <input id="spotNotes" type="text" placeholder="Ej. Cara norte junto a acebo grande, musgo húmedo…">
+            </div>
+
+            <div style="grid-column:1/-1;display:flex;gap:0.5rem;flex-wrap:wrap">
+              <button type="submit" class="btn btn-primary">Guardar setal privado</button>
+              <button type="button" id="btnExportGpx" class="btn btn-outline btn-sm">⬇ Exportar GPX</button>
+              <button type="button" id="btnExportJson" class="btn btn-outline btn-sm">⬇ Backup JSON</button>
+              <button type="button" id="btnImportJson" class="btn btn-outline btn-sm">⬆ Importar JSON</button>
+              <input id="importSpotsInput" type="file" accept=".json" hidden>
+            </div>
+          </form>
+
+          <h4 class="mt-lg mb-md">Tus setales guardados</h4>
+          <div id="privateSpotsList" class="spot-list"></div>
+        </article>
+
+        <!-- Directorio de los 11 aparcamientos oficiales BU-50008 -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Aparcamientos Oficiales BU-50008</h3>
+              <p class="panel-subtitle">Accesos autorizados en Montes de Utilidad Pública (La Engaña – Merindades Norte)</p>
+            </div>
+          </div>
+          <div id="officialParkingsList" class="spot-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 5: COTO BU-50008 PERMISOS Y NORMATIVA ==================== -->
+    <section id="view-coto" class="view" aria-label="Permisos y normativa del Coto BU-50008">
+      <div class="section-heading" style="margin-top:0">
+        <div>
+          <h2>Coto Micológico BU-50008</h2>
+          <p class="panel-subtitle">La Engaña – Merindades Norte · Montija (Bercedo), Espinosa de los Monteros, Sotoscueva y Valdeporres</p>
+        </div>
+        <a href="https://micologiamerindadesnorte.es/permisos/" target="_blank" rel="noopener" class="btn btn-amber btn-sm">Comprar permiso online ↗</a>
+      </div>
+
+      <div class="grid-2">
+        <!-- Cartera Digital de Permiso Offline -->
+        <article class="panel">
+          <h3 class="panel-title mb-md">Tu Cartera de Permiso (Offline)</h3>
+          <div id="permitCardDisplay" class="permit-card-display mb-md"></div>
+
+          <form id="permitForm" class="form-grid">
+            <div class="field">
+              <label for="permitHolder">Titular</label>
+              <input id="permitHolder" type="text" placeholder="Nombre y apellidos">
+            </div>
+            <div class="field">
+              <label for="permitCode">Nº de Permiso BU-50008</label>
+              <input id="permitCode" type="text" placeholder="Ej. BU50008-2026-0412" required>
+            </div>
+            <div class="field">
+              <label for="permitType">Modalidad</label>
+              <select id="permitType">
+                <option value="Recreativo Diario">Recreativo Diario (10 €)</option>
+                <option value="Recreativo Dos Días">Recreativo Dos Días (15 €)</option>
+                <option value="Temporada Empadronado Recreativo">Temporada Empadronado Recreativo (10 €)</option>
+                <option value="Temporada Vinculado Recreativo">Temporada Vinculado Recreativo (30 €)</option>
+                <option value="Temporada Foráneo Recreativo">Temporada Foráneo Recreativo (60 €)</option>
+                <option value="Temporada Comercial">Temporada Comercial</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permitValidUntil">Válido hasta</label>
+              <input id="permitValidUntil" type="date">
+            </div>
+            <div style="grid-column:1/-1">
+              <button type="submit" class="btn btn-primary btn-sm">Guardar en mi dispositivo</button>
+            </div>
+          </form>
+        </article>
+
+        <!-- Checklist Pre-Salida -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title">Checklist antes de subir al monte</h3>
+              <p class="panel-subtitle">Verifica lo imprescindible según Decreto 31/2017 de Castilla y León</p>
+            </div>
+          </div>
+          <div id="fieldChecklist"></div>
+        </article>
+      </div>
+
+      <!-- Tarifas Oficiales -->
+      <article class="panel mt-lg">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Tarifas Oficiales BU-50008</h3>
+            <p class="panel-subtitle">Cupo recreativo: 4 kg/día general o 2 kg/día de perretxico · Cupo comercial: 20 kg/día (10 kg perretxico)</p>
+          </div>
+          <a href="https://www.micologiacyl.es/areas/bu-50008" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Ficha Micología CyL ↗</a>
+        </div>
+        <div class="table-wrap">
+          <table class="tariffs">
+            <thead>
+              <tr>
+                <th>Modalidad</th>
+                <th>Recreativo</th>
+                <th>Comercial</th>
+                <th>Expedición</th>
+              </tr>
+            </thead>
+            <tbody id="tariffsTableBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Puntos de venta en Bercedo y Espinosa -->
+      <article class="panel mt-lg">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title">Ayuntamientos y Puntos de Venta en Bercedo y Espinosa</h3>
+            <p class="panel-subtitle">Empadronados, vinculados y permisos comerciales se tramitan en el Ayuntamiento correspondiente</p>
+          </div>
+        </div>
+        <div id="permitPointsList" class="grid-2"></div>
+      </article>
+
+      <!-- Normativa -->
+      <div class="section-heading">
+        <h2>Normativa de Recolección (Decreto 31/2017 CyL)</h2>
+      </div>
+      <div id="rulesList" class="grid-3"></div>
+    </section>
+
+    <footer class="footer-note">
+      <span><strong>MicoMerindades IA</strong> · PWA offline para Bercedo, Espinosa de los Monteros y Coto BU-50008.</span>
+      <span>Fuentes: <a href="https://micologiamerindadesnorte.es/" target="_blank" rel="noopener">La Engaña – Merindades Norte</a> · <a href="https://www.micologiacyl.es/areas/bu-50008" target="_blank" rel="noopener">Micología CyL</a> · Open-Meteo</span>
+    </footer>
+  </main>
+
+  <!-- Navegación Inferior Móvil (Estilo App Nativa) -->
+  <nav class="bottom-nav" aria-label="Navegación móvil">
+    <button class="active" data-nav="inicio"><span class="bn-ico">🌲</span>Inicio</button>
+    <button data-nav="escaner"><span class="bn-ico">📸</span>Escáner</button>
+    <button data-nav="especies"><span class="bn-ico">🍄</span>Setas</button>
+    <button data-nav="mapa"><span class="bn-ico">🗺️</span>Mapa</button>
+    <button data-nav="coto"><span class="bn-ico">🎫</span>BU-50008</button>
+  </nav>
+
+  <!-- Modal Detalle de Especie -->
+  <div id="speciesModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ficha de especie">
+    <div id="speciesModalContent" class="modal-dialog"></div>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="appToast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/weather.js"></script>
+  <script src="./js/ai-scanner.js"></script>
+  <script src="./js/map-spots.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
