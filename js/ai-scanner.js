@@ -22,10 +22,12 @@ window.MicoAIScanner = (() => {
 
   function getApiKeys() {
     const raw = localStorage.getItem(API_KEYS_STORAGE) || localStorage.getItem(LEGACY_KEY_STORAGE) || '';
-    return raw
+    const list = raw
       .split(/[\n,;]+/)
       .map(k => k.trim())
       .filter(Boolean);
+    // Priorizar claves Auth modernas de Google AI Studio (AQ.) frente a las antiguas AIzaSy
+    return list.sort((a, b) => (b.startsWith('AQ.') ? 1 : 0) - (a.startsWith('AQ.') ? 1 : 0));
   }
 
   function getApiKeysRaw() {
@@ -33,10 +35,12 @@ window.MicoAIScanner = (() => {
   }
 
   function setApiKeysRaw(raw) {
-    const cleanLines = (raw || '')
-      .split(/[\n,;]+/)
-      .map(k => k.trim())
-      .filter(Boolean);
+    const cleanLines = Array.from(new Set(
+      (raw || '')
+        .split(/[\n,;]+/)
+        .map(k => k.trim())
+        .filter(Boolean)
+    ));
     if (cleanLines.length) {
       localStorage.setItem(API_KEYS_STORAGE, cleanLines.join('\n'));
       localStorage.setItem(LEGACY_KEY_STORAGE, cleanLines[0]);
@@ -45,6 +49,11 @@ window.MicoAIScanner = (() => {
       localStorage.removeItem(LEGACY_KEY_STORAGE);
     }
     return cleanLines;
+  }
+
+  function maskKey(k) {
+    if (!k || k.length < 12) return '****';
+    return `${k.slice(0, 7)}…${k.slice(-4)}`;
   }
 
   function getSelectedModel() {
@@ -82,7 +91,7 @@ window.MicoAIScanner = (() => {
         const img = new Image();
         img.onerror = () => reject(new Error('Formato de imagen no soportado'));
         img.onload = () => {
-          const maxSide = 1200; // Mayor resolución para Gemini 4 Vision
+          const maxSide = 1200;
           let w = img.width;
           let h = img.height;
           if (w > maxSide || h > maxSide) {
@@ -210,28 +219,43 @@ window.MicoAIScanner = (() => {
   }
 
   /**
-   * Prueba rápida de conexión con Google AI Studio y el modelo elegido (Gemini 4 Hydrogen, etc.).
+   * Prueba todas las claves guardadas en localStorage (priorizando AQ.) contra el modelo seleccionado.
    */
   async function testApiConnection() {
     const keys = getApiKeys();
     if (!keys.length) throw new Error('Añade al menos una clave API de Google AI Studio primero.');
     const model = getSelectedModel();
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': keys[0]
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: 'Responde únicamente: OK' }] }],
-        generationConfig: { maxOutputTokens: 12 }
-      })
-    });
-    if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`HTTP ${res.status} con ${model}: ${txt.slice(0, 120)}`);
+    const results = [];
+    let workingCount = 0;
+
+    for (const key of keys) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key
+          },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'OK' }] }],
+            generationConfig: { maxOutputTokens: 8 }
+          })
+        });
+        if (res.ok) {
+          workingCount++;
+          results.push({ masked: maskKey(key), type: key.startsWith('AQ.') ? 'Auth AQ.' : 'Standard', ok: true, status: 200 });
+        } else {
+          results.push({ masked: maskKey(key), type: key.startsWith('AQ.') ? 'Auth AQ.' : 'Standard', ok: false, status: res.status });
+        }
+      } catch {
+        results.push({ masked: maskKey(key), type: key.startsWith('AQ.') ? 'Auth AQ.' : 'Standard', ok: false, status: 'RED' });
+      }
     }
-    return { ok: true, model };
+
+    if (!workingCount) {
+      throw new Error(`Ninguna de las ${keys.length} clave(s) respondió 200 con ${model}. Revisa si las claves AIzaSy están restringidas o usa una clave Auth (AQ.).`);
+    }
+    return { ok: true, model, workingCount, totalCount: keys.length, results };
   }
 
   /**
@@ -308,12 +332,11 @@ Responde EXCLUSIVAMENTE en JSON válido (sin markdown):
 
           if (!response.ok) {
             const errTxt = await response.text();
-            lastErr = new Error(`${model} (HTTP ${response.status}): ${errTxt.slice(0, 140)}`);
-            // Si es cuota agotada (429), probar siguiente clave API de AI Studio
-            if (response.status === 429 && kIdx < keys.length - 1) continue;
-            // Si el modelo no está disponible en esa clave (404/403), saltar al siguiente modelo de respaldo
-            if (response.status === 404 || response.status === 403 || response.status === 400) break;
-            throw lastErr;
+            lastErr = new Error(`${model} (${maskKey(key)} · HTTP ${response.status}): ${errTxt.slice(0, 120)}`);
+            // Si una clave falla por cuota (429), revocada/inválida (401/403) o key mal formada (400), rotar a la siguiente clave
+            if ([400, 401, 403, 429].includes(response.status) && kIdx < keys.length - 1) continue;
+            if (response.status === 404) break;
+            continue;
           }
 
           const data = await response.json();

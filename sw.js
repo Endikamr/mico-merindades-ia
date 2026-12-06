@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mico-merindades-ia-v2';
+const CACHE_NAME = 'mico-merindades-ia-v3';
 
 const APP_SHELL_ASSETS = [
   './',

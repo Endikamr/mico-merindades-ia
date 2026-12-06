@@ -345,10 +345,17 @@
       if (custom) window.MicoAIScanner.setSelectedModel(custom);
       refreshApiKeyStatus();
       try {
-        showToast('Probando conexión con Google AI Studio…');
+        showToast('Verificando claves guardadas con Google AI Studio…');
         const res = await window.MicoAIScanner.testApiConnection();
-        showToast(`✅ Conexión OK con ${res.model}`);
+        const summary = res.results
+          .map(r => `${r.ok ? '✅' : '⚠️'} ${r.masked} (${r.type}: ${r.status})`)
+          .join(' · ');
+        if (apiKeyStatus) {
+          apiKeyStatus.textContent = `✅ ${res.workingCount}/${res.totalCount} clave(s) activa(s) con ${res.model} → ${summary}`;
+        }
+        showToast(`✅ ${res.workingCount}/${res.totalCount} clave(s) OK con ${res.model}`);
       } catch (err) {
+        if (apiKeyStatus) apiKeyStatus.textContent = `❌ ${err.message}`;
         showToast(`❌ ${err.message}`);
       }
     });
