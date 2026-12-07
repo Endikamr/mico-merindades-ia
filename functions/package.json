@@ -1,0 +1,11 @@
+{
+  "name": "mico-merindades-ia-functions",
+  "description": "Proxy seguro en Firebase Cloud Functions para Gemini 4 Vision (MicoMerindades IA)",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-functions": "^6.1.0"
+  }
+}

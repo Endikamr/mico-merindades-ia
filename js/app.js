@@ -323,10 +323,20 @@
     function refreshApiKeyStatus() {
       const keys = window.MicoAIScanner.getApiKeys();
       const model = window.MicoAIScanner.getSelectedModel();
+      const proxyUrl = window.MicoAIScanner.getProxyUrl();
       if (apiKeyStatus) {
-        apiKeyStatus.textContent = keys.length
-          ? `✓ ${keys.length} clave(s) de Google AI Studio guardada(s) en local · Modelo activo: ${model}.`
-          : `Sin clave API todavía · Puedes usar la Clave de Campo Offline o pegar tu clave de AI Studio para Gemini 4 Hydrogen.`;
+        if (proxyUrl) {
+          apiKeyStatus.textContent = `✅ Proxy seguro de Firebase detectado (${proxyUrl}) · No necesitas meter claves a mano · Modelo: ${model}.`;
+          window.MicoAIScanner.checkProxyHealth().then(h => {
+            if (h.active && apiKeyStatus) {
+              apiKeyStatus.textContent = `✅ Proxy Firebase activo (${h.keysConfigured} clave/s en Secret Manager) · Modelo: ${model}.`;
+            }
+          });
+        } else {
+          apiKeyStatus.textContent = keys.length
+            ? `✓ ${keys.length} clave(s) de Google AI Studio guardada(s) en local · Modelo activo: ${model}.`
+            : `Sin clave API todavía · Puedes usar la Clave de Campo Offline o pegar tu clave de AI Studio para Gemini 4 Hydrogen.`;
+        }
       }
     }
 
@@ -427,10 +437,10 @@
         showToast('Sube o haz al menos 1 foto de la seta primero');
         return;
       }
-      if (!window.MicoAIScanner.getApiKeys().length) {
+      if (!window.MicoAIScanner.isProxyReady() && !window.MicoAIScanner.getApiKeys().length) {
         const details = document.getElementById('geminiConfigDetails');
         if (details) details.open = true;
-        showToast('Añade tu clave API de Google AI Studio para usar Gemini 4 Vision');
+        showToast('Añade tu clave API de Google AI Studio (o despliega en Firebase con Secret Manager)');
         return;
       }
 

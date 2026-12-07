@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "listatareas-3312c"
+  },
+  "targets": {
+    "listatareas-3312c": {
+      "hosting": {
+        "mico-merindades-ia": [
+          "mico-merindades-ia"
+        ]
+      }
+    }
+  }
+}

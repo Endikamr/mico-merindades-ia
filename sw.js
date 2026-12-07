@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mico-merindades-ia-v3';
+const CACHE_NAME = 'mico-merindades-ia-v4';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -44,8 +44,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // No cachear APIs en tiempo real (Gemini 4, Open-Meteo, RainViewer, Nominatim, OSRM)
+  // No cachear APIs en tiempo real ni el proxy Firebase (/api/)
   if (
+    url.pathname.startsWith('/api/') ||
     url.hostname.includes('generativelanguage.googleapis.com') ||
     url.hostname.includes('open-meteo.com') ||
     url.hostname.includes('rainviewer.com') ||

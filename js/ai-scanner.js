@@ -8,6 +8,7 @@ window.MicoAIScanner = (() => {
   const API_KEYS_STORAGE = 'mico_gemini_api_keys_v2';
   const LEGACY_KEY_STORAGE = 'mico_gemini_api_key';
   const MODEL_STORAGE = 'mico_gemini_model_v2';
+  const PROXY_URL_STORAGE = 'mico_gemini_proxy_url_v1';
 
   const SUPPORTED_MODELS = [
     { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (Recomendado · Visión rápida + capa gratuita)' },
@@ -19,6 +20,42 @@ window.MicoAIScanner = (() => {
   // Hasta 3 imágenes para análisis micológico completo (sombrero, láminas/poros, base del pie)
   let images = [];
   let detectedColorHint = null;
+  let proxyAutoDetected = false;
+
+  function isFirebaseHost() {
+    const h = (window.location.hostname || '').toLowerCase();
+    return h.endsWith('.web.app') || h.endsWith('.firebaseapp.com');
+  }
+
+  function getProxyUrl() {
+    const saved = (localStorage.getItem(PROXY_URL_STORAGE) || '').trim();
+    if (saved) return saved;
+    if (isFirebaseHost()) return '/api/gemini';
+    return '';
+  }
+
+  function setProxyUrl(url) {
+    const clean = (url || '').trim();
+    if (clean) localStorage.setItem(PROXY_URL_STORAGE, clean);
+    else localStorage.removeItem(PROXY_URL_STORAGE);
+    return clean;
+  }
+
+  async function checkProxyHealth() {
+    const url = getProxyUrl();
+    if (!url) return { active: false };
+    try {
+      const healthUrl = url.endsWith('/health') ? url : `${url.replace(/\/+$/, '')}/health`;
+      const res = await fetch(healthUrl, { cache: 'no-store' });
+      if (!res.ok) return { active: false };
+      const data = await res.json();
+      proxyAutoDetected = Boolean(data?.ok);
+      return { active: proxyAutoDetected, keysConfigured: data?.keysConfigured || 0, url };
+    } catch {
+      proxyAutoDetected = false;
+      return { active: false };
+    }
+  }
 
   function getApiKeys() {
     const raw = localStorage.getItem(API_KEYS_STORAGE) || localStorage.getItem(LEGACY_KEY_STORAGE) || '';
@@ -219,12 +256,37 @@ window.MicoAIScanner = (() => {
   }
 
   /**
-   * Prueba todas las claves guardadas en localStorage (priorizando AQ.) contra el modelo seleccionado.
+   * Prueba el proxy de Firebase (si está activo) o todas las claves guardadas en localStorage.
    */
   async function testApiConnection() {
-    const keys = getApiKeys();
-    if (!keys.length) throw new Error('Añade al menos una clave API de Google AI Studio primero.');
     const model = getSelectedModel();
+    const proxyUrl = getProxyUrl();
+    if (proxyUrl) {
+      try {
+        const res = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model, testOnly: true })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          proxyAutoDetected = true;
+          return {
+            ok: true,
+            viaProxy: true,
+            model: data.model || model,
+            workingCount: data.keysConfigured || 1,
+            totalCount: data.keysConfigured || 1,
+            results: [{ masked: 'Firebase Secrets', type: 'Proxy Servidor', ok: true, status: 200 }]
+          };
+        }
+      } catch {
+        // Seguir a claves locales si existen
+      }
+    }
+
+    const keys = getApiKeys();
+    if (!keys.length) throw new Error('No hay proxy activo ni claves API guardadas en este navegador.');
     const results = [];
     let workingCount = 0;
 
@@ -259,16 +321,14 @@ window.MicoAIScanner = (() => {
   }
 
   /**
-   * Análisis Multimodal de Visión con Gemini 4 (Hydrogen / Neon / Carbon) y rotación automática de claves + respaldo.
+   * Análisis Multimodal de Visión con Gemini 4 (Hydrogen / Neon / Carbon):
+   * 1) Si existe proxy de Firebase (/api/gemini), lo usa sin pedir claves al usuario.
+   * 2) Si no, usa las claves locales de Google AI Studio con rotación automática.
    */
   async function analyzeWithGemini(criteria) {
-    const keys = getApiKeys();
-    if (!keys.length) throw new Error('NO_API_KEY');
     if (!images.length) throw new Error('NO_IMAGE');
 
     const primaryModel = getSelectedModel();
-    const modelChain = Array.from(new Set([primaryModel, 'gemini-4-hydrogen', 'gemini-3.8-flash']));
-
     const fieldContext = [
       criteria.habitat !== 'cualquiera' ? `Hábitat: ${criteria.habitat}` : null,
       criteria.hymenium !== 'cualquiera' ? `Himenio: ${criteria.hymenium}` : null,
@@ -302,6 +362,34 @@ Responde EXCLUSIVAMENTE en JSON válido (sin markdown):
   "consejo_campo": "Consejo práctico de seguridad y verificación presencial obligatoria."
 }`;
 
+    // 1. Intentar vía Firebase Cloud Function Proxy (cero claves en el navegador)
+    const proxyUrl = getProxyUrl();
+    if (proxyUrl) {
+      try {
+        const res = await fetch(proxyUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: primaryModel,
+            prompt,
+            images: images.map(im => ({ mime: im.mime, base64: im.base64 }))
+          })
+        });
+        if (res.ok) {
+          const parsed = await res.json();
+          parsed._photosCount = images.length;
+          return parsed;
+        }
+      } catch {
+        // Fallback a claves locales si el usuario también las configuró
+      }
+    }
+
+    // 2. Modo directo BYOK desde el navegador
+    const keys = getApiKeys();
+    if (!keys.length) throw new Error('NO_API_KEY');
+
+    const modelChain = Array.from(new Set([primaryModel, 'gemini-4-hydrogen', 'gemini-3.8-flash']));
     const parts = [
       { text: prompt },
       ...images.map(im => ({ inline_data: { mime_type: im.mime, data: im.base64 } }))
@@ -333,7 +421,6 @@ Responde EXCLUSIVAMENTE en JSON válido (sin markdown):
           if (!response.ok) {
             const errTxt = await response.text();
             lastErr = new Error(`${model} (${maskKey(key)} · HTTP ${response.status}): ${errTxt.slice(0, 120)}`);
-            // Si una clave falla por cuota (429), revocada/inválida (401/403) o key mal formada (400), rotar a la siguiente clave
             if ([400, 401, 403, 429].includes(response.status) && kIdx < keys.length - 1) continue;
             if (response.status === 404) break;
             continue;
@@ -366,6 +453,10 @@ Responde EXCLUSIVAMENTE en JSON válido (sin markdown):
 
   return {
     SUPPORTED_MODELS,
+    getProxyUrl,
+    setProxyUrl,
+    checkProxyHealth,
+    isProxyReady: () => proxyAutoDetected || Boolean(getProxyUrl()),
     getApiKeys,
     getApiKeysRaw,
     setApiKeysRaw,
