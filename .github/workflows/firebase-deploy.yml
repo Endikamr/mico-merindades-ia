@@ -1,0 +1,28 @@
+name: Deploy MicoMerindades IA to Firebase Hosting
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - '.github/**'
+
+jobs:
+  deploy_hosting:
+    if: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create isolated site if needed and deploy ONLY mico-merindades-ia
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/firebase-sa.json
+        run: |
+          printf '%s' "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" > /tmp/firebase-sa.json
+          npx firebase-tools@latest hosting:sites:create mico-merindades-ia --project listatareas-3312c || true
+          npx firebase-tools@latest target:apply hosting mico-merindades-ia mico-merindades-ia --project listatareas-3312c
+          npx firebase-tools@latest deploy --project listatareas-3312c --only hosting:mico-merindades-ia --non-interactive
+          rm -f /tmp/firebase-sa.json
